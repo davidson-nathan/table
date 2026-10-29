@@ -1,0 +1,4 @@
+input=bytes
+mode=csv
+header=absent
+ragged=error

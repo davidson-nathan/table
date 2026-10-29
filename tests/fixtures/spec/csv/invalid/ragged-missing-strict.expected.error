@@ -1,0 +1,8 @@
+category=invalid-row-width
+byte_offset=4
+byte_length=1
+line=2
+column=1
+record=1
+expected_width=2
+actual_width=1

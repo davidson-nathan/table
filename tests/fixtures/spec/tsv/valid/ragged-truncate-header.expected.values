@@ -1,0 +1,6 @@
+table	/mode	"tsv"
+table	/header_present	true
+table	/columns	["a","b"]
+table	/rows/0	["1","2"]
+table	/rows/1	["5","6"]
+table	/ragged	{"policy":"truncate","synthesized":[],"discarded":[{"row":0,"column":2,"source_field":2},{"row":0,"column":3,"source_field":3},{"row":1,"column":2,"source_field":2}]}

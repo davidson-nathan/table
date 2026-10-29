@@ -1,0 +1,4 @@
+input=reader
+mode=tsv
+header=absent
+ragged=error

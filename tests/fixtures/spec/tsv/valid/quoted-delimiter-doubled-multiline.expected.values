@@ -1,0 +1,5 @@
+table	/mode	"tsv"
+table	/header_present	false
+table	/columns	[]
+table	/rows/0	["left\tright\n\"quoted\"","tail,comma"]
+table	/ragged	{"policy":"error","synthesized":[],"discarded":[]}

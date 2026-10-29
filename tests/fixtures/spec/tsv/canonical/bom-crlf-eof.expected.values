@@ -1,0 +1,6 @@
+table	/mode	"tsv"
+table	/header_present	true
+table	/columns	["name","notes"]
+table	/rows/0	["Alice","first\nsecond"]
+table	/rows/1	["Bob","tail"]
+table	/ragged	{"policy":"error","synthesized":[],"discarded":[]}

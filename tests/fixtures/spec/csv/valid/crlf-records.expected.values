@@ -1,0 +1,6 @@
+table	/mode	"csv"
+table	/header_present	false
+table	/columns	[]
+table	/rows/0	["left","right"]
+table	/rows/1	["next","rows"]
+table	/ragged	{"policy":"error","synthesized":[],"discarded":[]}

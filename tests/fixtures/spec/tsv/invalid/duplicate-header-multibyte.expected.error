@@ -1,0 +1,11 @@
+category=duplicate-column
+byte_offset=3
+byte_length=2
+line=1
+column=3
+record=0
+field=1
+first_byte_offset=0
+first_byte_length=2
+first_line=1
+first_column=1

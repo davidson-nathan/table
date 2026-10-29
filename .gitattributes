@@ -1,0 +1,15 @@
+# Fixture source, canonical bytes, and fuzz inputs are byte-sensitive.
+*.csv -text
+*.tsv -text
+*.expected.output -text
+tests/fixtures/fuzz/** -text
+
+# Human-readable fixture companions use LF.
+*.options text eol=lf
+*.expected.values text eol=lf
+*.expected.error text eol=lf
+*.limits text eol=lf
+
+# Documentation and plans use LF.
+*.md text eol=lf
+Makefile text eol=lf

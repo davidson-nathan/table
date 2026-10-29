@@ -1,0 +1,4 @@
+input=reader
+mode=csv
+header=absent
+ragged=error

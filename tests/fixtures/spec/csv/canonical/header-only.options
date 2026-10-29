@@ -1,0 +1,4 @@
+input=file
+mode=auto
+header=present
+ragged=error

@@ -1,0 +1,5 @@
+table	/mode	"tsv"
+table	/header_present	true
+table	/columns	["kind","composed","decomposed"]
+table	/rows/0	["\u0085","é","e\u0301"]
+table	/ragged	{"policy":"error","synthesized":[],"discarded":[]}

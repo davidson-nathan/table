@@ -1,0 +1,4 @@
+table	/mode	"tsv"
+table	/header_present	true
+table	/columns	["name","score"]
+table	/ragged	{"policy":"error","synthesized":[],"discarded":[]}

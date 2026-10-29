@@ -1,0 +1,4 @@
+input=reader
+mode=csv
+header=present
+ragged=truncate

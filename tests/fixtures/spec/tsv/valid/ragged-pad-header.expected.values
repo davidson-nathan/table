@@ -1,0 +1,6 @@
+table	/mode	"tsv"
+table	/header_present	true
+table	/columns	["a","b","c"]
+table	/rows/0	["1","",""]
+table	/rows/1	["2","3",""]
+table	/ragged	{"policy":"pad-empty","synthesized":[{"row":0,"column":1},{"row":0,"column":2},{"row":1,"column":2}],"discarded":[]}
