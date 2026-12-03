@@ -1,0 +1,24 @@
+[package]
+name = "table"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "spec"
+path = "tests/spec/runner.rs"
+
+[[test]]
+name = "lexer_replay"
+path = "fuzz/lexer_replay.rs"
+
+[[test]]
+name = "parser_replay"
+path = "fuzz/parser_replay.rs"
+
+[[test]]
+name = "marshal_replay"
+path = "fuzz/marshal_replay.rs"
