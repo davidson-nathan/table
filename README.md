@@ -56,6 +56,28 @@ Ada: engineer
 See the [examples](docs/examples/README.md) for runnable C, C++, Rust, and Go
 programs and their expected output.
 
+## Command-line tool
+
+The repository also builds a `table` command that queries CSV and TSV
+documents with a jq-like query language and writes JSON, CSV, or TSV. Build it
+from the repository root with `make build-cli`; the binary is written to
+`build/bin/table`.
+
+```sh
+printf 'name,age\nAlice,30\nBob,20\n' | build/bin/table --mode csv --compact '.[] | select(.age == "30")'
+```
+
+Expected stdout
+
+```text
+{"name":"Alice","age":"30"}
+```
+
+See the [command reference](docs/table-cli.md) for options, format modes,
+output, limits, and exit statuses, and the
+[query language reference](docs/table-cli-query.md) for the supported grammar
+and builtins.
+
 ## Getting started
 
 Build the native libraries from the repository root with the tools for your
@@ -99,3 +121,13 @@ Start with the [documentation index](docs/README.md) for examples and reference 
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
+
+## Local verification
+
+Run `make test` for the language and binding suites. Logs are written to
+`build/tests/logs/`. Set `VERBOSE=1` to stream output. Before pushing, run `make test && make ci`. The CI target runs host-compatible
+build, vet, and release checks without repeating the full test suite.
+It verifies the native archive and installer, compiles native consumers, and
+packs and tests the npm package in an isolated offline consumer. Artifacts and
+logs are retained under `build/ci/`. The npm release package currently requires
+Linux x64.

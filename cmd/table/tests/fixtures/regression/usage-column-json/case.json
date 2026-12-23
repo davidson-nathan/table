@@ -1,0 +1,9 @@
+{
+  "args": [
+    "--mode",
+    "csv",
+    "--column",
+    "name",
+    "."
+  ]
+}

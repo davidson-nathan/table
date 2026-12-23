@@ -1,0 +1,9 @@
+{
+  "args": [
+    "--mode",
+    "csv",
+    "--output",
+    "csv",
+    ".[0] | .name"
+  ]
+}

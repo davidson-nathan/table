@@ -1,0 +1,11 @@
+{
+  "args": [
+    "--mode",
+    "csv",
+    "--output",
+    "csv",
+    "--output-header",
+    "absent",
+    "."
+  ]
+}

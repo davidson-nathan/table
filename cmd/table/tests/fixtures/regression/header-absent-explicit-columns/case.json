@@ -1,0 +1,17 @@
+{
+  "args": [
+    "--mode",
+    "csv",
+    "--header",
+    "absent",
+    "--output",
+    "csv",
+    "--output-header",
+    "present",
+    "--column",
+    "name",
+    "--column",
+    "age",
+    "."
+  ]
+}

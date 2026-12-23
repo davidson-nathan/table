@@ -1,0 +1,1 @@
+table: usage: --column and --output-header require CSV or TSV output

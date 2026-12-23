@@ -1,6 +1,7 @@
 # Root orchestration for the independent table implementations.
 
 GO := go
+VERBOSE ?= 0
 GO_DIR := go
 CMAKE := cmake
 C_BUILD_DIR := c/build
@@ -24,16 +25,23 @@ BINDING_TOOL_GUARD = missing=''; for tool in $(1); do command -v "$$tool" >/dev/
 
 .DEFAULT_GOAL := test
 
-.PHONY: all build build-all build-go build-c build-cpp build-rust
+.PHONY: all build build-all build-go build-cli build-c build-cpp build-rust
 all: test
 
 build: build-all
 
-build-all: build-go build-c build-cpp build-rust
+build-all: build-go build-cli build-c build-cpp build-rust
 
 build-go:
 	@test -f "$(GO_DIR)/go.mod" || { printf '%s\n' 'table: go/go.mod is missing; Go implementation is not ready' >&2; exit 1; }
 	$(GO) -C $(GO_DIR) build ./...
+	$(GO) build ./cmd/table/...
+
+build-cli:
+	@test -f "$(GO_DIR)/go.mod" || { printf '%s\n' 'table: go/go.mod is missing; Go implementation is not ready' >&2; exit 1; }
+	@test -d "cmd/table" || { printf '%s\n' 'table: cmd/table is missing; CLI is not ready' >&2; exit 1; }
+	mkdir -p build/bin
+	$(GO) build -o build/bin/table ./cmd/table
 
 build-c:
 	@test -f "c/CMakeLists.txt" || { printf '%s\n' 'table: c/CMakeLists.txt is missing; C implementation is not ready' >&2; exit 1; }
@@ -53,12 +61,17 @@ build-rust:
 .PHONY: test-spec-go test-spec-c test-spec-cpp test-spec-rust
 test: test-all
 
-test-all: test-go test-c test-cpp test-rust
+test-all:
+	@$(PYTHON) scripts/test-report.py --make "$(MAKE)" $(if $(filter 1,$(VERBOSE)),--verbose,)
+
+.PHONY: test-native test-c-local test-python-local test-javascript-local
+test-native: test-go test-c test-cpp test-rust
 
 test-go:
 	@test -f "$(GO_DIR)/go.mod" || { printf '%s\n' 'table: go/go.mod is missing; Go tests are not ready' >&2; exit 1; }
 	@test -n "$$(find "$(GO_DIR)" -type f -name '*_test.go' -print -quit)" || { printf '%s\n' 'table: Go test files are missing; refusing a no-op test result' >&2; exit 1; }
 	$(GO) -C $(GO_DIR) test -race -count=1 ./...
+	$(GO) test -race -count=1 ./cmd/table/...
 
 test-c:
 	@test -f "c/CMakeLists.txt" || { printf '%s\n' 'table: c/CMakeLists.txt is missing; C tests are not ready' >&2; exit 1; }
@@ -168,50 +181,33 @@ check-bindings: check-binding-toolchains build-bindings test-bindings
 fmt:
 	@test -f "$(GO_DIR)/go.mod" || { printf '%s\n' 'table: go/go.mod is missing; formatting is not ready' >&2; exit 1; }
 	$(GO) -C $(GO_DIR) fmt ./...
+	$(GO) fmt ./cmd/table/...
 
 vet:
 	@test -f "$(GO_DIR)/go.mod" || { printf '%s\n' 'table: go/go.mod is missing; vet is not ready' >&2; exit 1; }
 	$(GO) -C $(GO_DIR) vet ./...
+	$(GO) vet ./cmd/table/...
 
 check: fmt vet test
 
-.PHONY: ci ci-test ci-native ci-package
+.PHONY: ci ci-check ci-native ci-package ci-release
 # Run CI jobs sequentially because the native and binding builds share c/build.
 ci:
-	$(MAKE) ci-test
-	$(MAKE) ci-native
+	$(MAKE) ci-check
+	$(MAKE) ci-release
 
-ci-test:
-	$(MAKE) -j1 test check-bindings
-	$(MAKE) ci-package
+ci-check:
+	$(MAKE) -j1 build-cli vet
 
-# Exercise the packed addon without installing a package or accessing a registry.
-ci-package:
-	@set -eu; \
-		tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-		$(NPM) pack ./$(JAVASCRIPT_BINDING_DIR) --offline --pack-destination "$$tmp"; \
-		set -- "$$tmp"/*.tgz; test "$$#" -eq 1 && test -s "$$1"; \
-		mkdir "$$tmp/unpacked"; tar -xzf "$$1" -C "$$tmp/unpacked"; \
-		$(NODE) -e 'if (require(process.argv[1]).abiVersion() !== "1.0") process.exit(1)' "$$tmp/unpacked/package"; \
-		if command -v sha256sum >/dev/null 2>&1; then \
-			sha256sum "$$1" > "$$1.sha256"; sha256sum -c "$$1.sha256"; \
-		else \
-			shasum -a 256 "$$1" > "$$1.sha256"; shasum -a 256 -c "$$1.sha256"; \
-		fi
+# Local host release artifacts and isolated consumer checks.
+ci-release: build-bindings-javascript
+	bash scripts/ci-release.sh all
 
-# Validate the native archive for the host. CI runs its full OS matrix.
+ci-package: build-bindings-javascript
+	bash scripts/ci-release.sh package
+
 ci-native:
-	$(MAKE) -j1 build-c build-cpp build-bindings-python test-bindings-python
-	@set -eu; \
-		tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-		case $$(uname -s) in Darwin) os=macos; ext=dylib ;; Linux) os=linux; ext=so ;; *) echo 'table: unsupported native platform' >&2; exit 1 ;; esac; \
-		case $$(uname -m) in x86_64|amd64) arch=x64 ;; aarch64|arm64) arch=arm64 ;; *) echo 'table: unsupported architecture' >&2; exit 1 ;; esac; \
-		mkdir -p "$$tmp/native/lib"; \
-		cp LICENSE "$$tmp/native/"; \
-		cp "$(C_BUILD_DIR)/libtable_c.a" "$(C_BUILD_DIR)/libtable_abi.$$ext" "$(CPP_BUILD_DIR)/libtable_cpp.a" "$$tmp/native/lib/"; \
-		tar -czf "$$tmp/table-$$os-$$arch.tar.gz" -C "$$tmp/native" .; \
-		tar -tzf "$$tmp/table-$$os-$$arch.tar.gz"; \
-		sh scripts/test-install.sh "$$tmp/table-$$os-$$arch.tar.gz"
+	bash scripts/ci-release.sh native
 
 clean:
 	rm -rf coverage.out coverage.html $(C_BUILD_DIR) $(CPP_BUILD_DIR)
@@ -223,6 +219,7 @@ help:
 		'table - multi-format CSV and TSV library' \
 		'' \
 		'build       Build all four native implementations' \
+		'build-cli   Build the table command-line tool into build/bin' \
 		'test        Test all four native implementations' \
 		'test-spec   Run all language-local specification runners' \
 		'build-bindings  Build the Python and unified JavaScript/TypeScript bindings' \
@@ -233,3 +230,10 @@ help:
 		'check       Run formatting, vet, and tests' \
 		'ci          Simulate CI tests, package checks, and the host native job' \
 		'clean       Remove generated build and coverage artifacts'
+
+# Local suites used by the test report.
+test-c-local: test-c
+
+test-python-local: build-c build-bindings-python test-bindings-python
+
+test-javascript-local: build-bindings-javascript test-bindings-javascript

@@ -1,0 +1,10 @@
+{
+  "args": [
+    "--mode",
+    "csv",
+    "--view",
+    "table",
+    "--compact",
+    "."
+  ]
+}

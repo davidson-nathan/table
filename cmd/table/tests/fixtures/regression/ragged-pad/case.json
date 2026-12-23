@@ -1,0 +1,10 @@
+{
+  "args": [
+    "--mode",
+    "csv",
+    "--ragged",
+    "pad",
+    "--compact",
+    "."
+  ]
+}

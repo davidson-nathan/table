@@ -4,9 +4,9 @@ cd "$(dirname "$0")/.."
 
 case "${1:-}" in
   native)
-    test -z "$(gofmt -l go)" || { echo "Go files need formatting" >&2; exit 1; }
+    test -z "$(gofmt -l go cmd)" || { echo "Go files need formatting" >&2; exit 1; }
     cargo fmt --manifest-path rust/Cargo.toml -- --check
-    make build test test-spec vet
+    make build test-native test-spec vet
     ;;
   python)
     make build-bindings-python test-bindings-python
