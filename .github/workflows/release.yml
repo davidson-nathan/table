@@ -72,7 +72,7 @@ jobs:
           path: dist
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          pattern: release-sdk-*
+          pattern: release-libraries-*
           path: dist
           merge-multiple: true
       - name: Publish verified release assets
@@ -81,13 +81,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          sha256sum -c --strict -- *.tgz.sha256
-          archives=( *.tar.gz )
-          [[ -s "${archives[0]}" && ${#archives[@]} == 4 ]]
-          sha256sum -- *.tgz *.tar.gz > SHA256SUMS
+          package="nathansan-table-${GITHUB_REF_NAME#v}.tgz"
+          archives=(table-linux-x64.tar.gz table-linux-arm64.tar.gz
+                    table-macos-x64.tar.gz table-macos-arm64.tar.gz)
+          for archive in "$package" "${archives[@]}"; do test -s "$archive"; done
+          sha256sum -c --strict -- "$package.sha256"
+          sha256sum -- "$package" "${archives[@]}" > SHA256SUMS
           args=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${args[@]}" ./*.tgz ./*.tar.gz SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${args[@]}" "$package" "${archives[@]}" SHA256SUMS
 
   npm:
     needs: release

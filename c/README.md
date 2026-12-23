@@ -1,36 +1,32 @@
-# Table C implementation
+# table for C
 
-The independent C11 library is in `include/table.h` and `src/`. It owns CSV
-and TSV parsing, the semantic `Table`, lossless `TableSourceTree`, canonical
-encoding, stable diagnostics, and finite resource limits. It has no dependency
-on the C++, Rust, or Go implementations and does not expose the future C ABI.
+A C11 library for parsing and encoding CSV and TSV. The public API provides
+semantic tables, source-preserving trees, structured diagnostics, and resource
+limits.
 
-Initialize each destination with `table_init` or
-`table_source_tree_init` before parsing. Destroy initialized values with
-`table_destroy` or `table_source_tree_destroy`. Byte and reader operations
-require a concrete mode. File operations accept `TABLE_MODE_AUTO`, resolved
-from a case-insensitive `.csv` or `.tsv` suffix. `TableReader.peek` returns
-`TABLE_STATUS_OK`, `TABLE_STATUS_EOF`, or `TABLE_STATUS_IO_FAILURE`; the
-matching `consume` callback advances bytes only after a successful peek.
-All returned semantic strings and source identities are owned by the table
-value or returned allocation and use explicit byte lengths.
+## Build
 
-Build and test only the C implementation from the repository root:
+With a C11 compiler and CMake 3.16 or newer, run the following from the repository root.
 
-```text
+```sh
 make build-c
-make test-c
-make test-spec-c
 ```
 
-The CMake project also supports direct invocation:
+The public headers are in [include/](include/). Use `table.h` for the native
+API or `table_abi.h` for the shared library ABI.
 
-```text
-cmake -S c -B c/build -DCMAKE_BUILD_TYPE=Debug
-cmake --build c/build
-ctest --test-dir c/build --output-on-failure
-```
+## Usage
 
-Specification fixture pairing is owned by `tests/spec/`. Bounded deterministic
-lexer, parser, and marshal seed replayers are owned by `fuzz/` and consume the
-committed roots under `../tests/fixtures/fuzz/`.
+Initialize tables with `table_init` and source trees with
+`table_source_tree_init` before parsing. Release them with `table_destroy` and
+`table_source_tree_destroy`, respectively. String values carry explicit byte
+lengths.
+
+See the [C example](../docs/examples/c/example.c) and its
+[build instructions](../docs/examples/README.md). The
+[format specification](../docs/table-format-specification.md) defines the
+accepted syntax and canonical output.
+
+## Tests
+
+Run `make test-c` from the repository root to build and run the C tests.

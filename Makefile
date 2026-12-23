@@ -175,11 +175,11 @@ vet:
 
 check: fmt vet test
 
-.PHONY: ci ci-test ci-sdk ci-package
+.PHONY: ci ci-test ci-native ci-package
 # Run CI jobs sequentially because the native and binding builds share c/build.
 ci:
 	$(MAKE) ci-test
-	$(MAKE) ci-sdk
+	$(MAKE) ci-native
 
 ci-test:
 	$(MAKE) -j1 test check-bindings
@@ -199,18 +199,19 @@ ci-package:
 			shasum -a 256 "$$1" > "$$1.sha256"; shasum -a 256 -c "$$1.sha256"; \
 		fi
 
-# Validate the SDK for the host OS and architecture. CI runs its full OS matrix.
-ci-sdk:
+# Validate the native archive for the host. CI runs its full OS matrix.
+ci-native:
 	$(MAKE) -j1 build-c build-cpp build-bindings-python test-bindings-python
 	@set -eu; \
 		tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
-		case $$(uname -s) in Darwin) ext=dylib ;; Linux) ext=so ;; *) echo 'table: unsupported SDK platform' >&2; exit 1 ;; esac; \
-		mkdir -p "$$tmp/sdk/include" "$$tmp/sdk/lib"; \
-		cp LICENSE "$$tmp/sdk/"; \
-		cp -R c/include/. cpp/include/. "$$tmp/sdk/include/"; \
-		cp "$(C_BUILD_DIR)/libtable_c.a" "$(C_BUILD_DIR)/libtable_abi.$$ext" "$(CPP_BUILD_DIR)/libtable_cpp.a" "$$tmp/sdk/lib/"; \
-		tar -czf "$$tmp/table-sdk.tar.gz" -C "$$tmp/sdk" .; \
-		tar -tzf "$$tmp/table-sdk.tar.gz"
+		case $$(uname -s) in Darwin) os=macos; ext=dylib ;; Linux) os=linux; ext=so ;; *) echo 'table: unsupported native platform' >&2; exit 1 ;; esac; \
+		case $$(uname -m) in x86_64|amd64) arch=x64 ;; aarch64|arm64) arch=arm64 ;; *) echo 'table: unsupported architecture' >&2; exit 1 ;; esac; \
+		mkdir -p "$$tmp/native/lib"; \
+		cp LICENSE "$$tmp/native/"; \
+		cp "$(C_BUILD_DIR)/libtable_c.a" "$(C_BUILD_DIR)/libtable_abi.$$ext" "$(CPP_BUILD_DIR)/libtable_cpp.a" "$$tmp/native/lib/"; \
+		tar -czf "$$tmp/table-$$os-$$arch.tar.gz" -C "$$tmp/native" .; \
+		tar -tzf "$$tmp/table-$$os-$$arch.tar.gz"; \
+		sh scripts/test-install.sh "$$tmp/table-$$os-$$arch.tar.gz"
 
 clean:
 	rm -rf coverage.out coverage.html $(C_BUILD_DIR) $(CPP_BUILD_DIR)
@@ -230,5 +231,5 @@ help:
 		'fmt         Format the Go implementation' \
 		'vet         Run Go vet' \
 		'check       Run formatting, vet, and tests' \
-		'ci          Simulate CI tests, package checks, and the host SDK job' \
+		'ci          Simulate CI tests, package checks, and the host native job' \
 		'clean       Remove generated build and coverage artifacts'

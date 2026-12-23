@@ -1,87 +1,100 @@
 # table
 
-`table` is a specification-first, multi-format table library. The initial
-format family contains strict CSV and TSV modes. Independent native
-implementations are provided for C, C++, Rust, and Go.
+A specification-driven library for parsing and encoding CSV and TSV. Independent
+implementations are available in C, C++, Rust, and Go, with Python and
+JavaScript/TypeScript bindings to the C ABI.
 
-## Current status
+## Features
 
-The repository contains the normative format and fixture contracts, the
-AST-level `Table` and CST `SourceTree` API contract, shared specification and
-fuzz inputs, and four independent native implementations under `c/`, `cpp/`,
-`rust/`, and `go/`. Each implementation owns its lexer, parser, semantic table,
-source-preserving tree, encoder, diagnostics, limits, and tests, and each builds
-and passes its unit, specification, and fuzz-replay suites.
+- Parse CSV and TSV from bytes, readers, or files through the native APIs.
+- Access headers and string cells through a semantic table.
+- Preserve original source bytes and inspect source spans with a source tree.
+- Produce canonical output with explicit header and ragged-row policies.
+- Handle structured diagnostics and configure resource limits.
 
-No release artifacts are published yet. The C ABI and ABI-based bindings are
-present in the working tree. The root Makefile orchestrates the language builds and
-tests and fails when a required manifest, source tree, test, or specification
-runner is absent, so it never reports an empty language tree as success.
+The format follows `table-csv-1.0` and `table-tsv-1.0`. The
+[format specification](docs/table-format-specification.md) defines the grammar
+and behavior. Cell values are strings and type conversion is left to the caller.
 
-## Initial format scope
+## Quick start
 
-- CSV uses comma as its delimiter.
-- TSV uses horizontal tab as its delimiter.
-- Both modes use the same explicit header, ragged-row, quoting, UTF-8,
-  diagnostic, and resource-limit model unless their registered delimiter rules
-  require a difference.
-- Cells are strings. Type conversion is an explicit host operation.
-- `ModeAuto` is available only to filename-based APIs and uses `.csv` or
-  `.tsv` extensions. Reader and byte APIs require a concrete mode.
-- The library does not evaluate formulas, directives, imports, interpolation,
-  environment values, or network requests.
+The following Go example parses a CSV with a header. It uses `table-csv-1.0`.
+Save it as a Go file and run it from the `go/` module directory with
+`go run /path/to/example.go`.
 
-## Repository layout
+```go
+package main
 
-```text
-c/                         Native C implementation, including the C ABI
-cpp/                       Independent C++ implementation
-rust/                      Independent Rust implementation
-go/                        Independent Go implementation and nested module
-tests/fixtures/            Shared specification and fuzz data
-docs/                      Normative and public documentation
-bindings/                  ABI-based bindings (Python, JavaScript/TypeScript)
-dev/                       Plans, blockers, issues, and completed work
+import (
+    "fmt"
+    "log"
+    "table"
+)
+
+func main() {
+    opts := table.DefaultOptions()
+    opts.Mode = table.ModeCsv
+    opts.Header = table.HeaderPresent
+
+    t, err := table.Parse([]byte("name,role\nAda,engineer\n"), opts)
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    name, _ := t.Cell(0, 0)
+    role, _ := t.Cell(0, 1)
+    fmt.Printf("%s: %s\n", name, role)
+}
 ```
 
-The normative specification is maintained in the
-[format specification](docs/table-format-specification.md). Public behavior is
-documented in the [API](docs/table-api.md), [security](docs/table-security.md),
-[release](docs/table-release.md), and [bindings](docs/table-bindings.md)
-documents. Shared specification and fuzz
-data is maintained under `tests/fixtures/`; native runners remain inside their
-owning language tree. No implementation may reuse another implementation's
-parser or AST/CST storage.
-
-## Commands
-
-The root Makefile provides these targets:
+Expected output
 
 ```text
-make build
-make test
-make test-spec
-make fmt
-make vet
-make check
-make ci
+Ada: engineer
 ```
 
-`make build` builds all four implementations. `make test` runs their unit
-suites, `make test-spec` runs their language-local specification runners, and
-`make fmt` and `make vet` format and vet the Go implementation. `make check`
-runs formatting, vet, and tests together.
+See the [examples](docs/examples/README.md) for runnable C, C++, Rust, and Go
+programs and their expected output.
 
-`make ci` runs the CI test and binding checks, verifies the packed JavaScript
-addon locally, and builds and checks the SDK archive for the current host.
-It requires the installed CI toolchains and does not publish packages.
-GitHub Actions still runs the full operating system and architecture matrix.
+## Getting started
 
-## Development workflow
+Build the native libraries from the repository root with the tools for your
+chosen language.
 
-Active plans are under `dev/plans/`, whose single permanent file is the
-delivery checklist. Blockers belong in `dev/blockers/`, active issues belong
-in the severity directories under `dev/issues/`, and completed work moves to
-`dev/archive/`.
+| Language | Requirements | Build command |
+| --- | --- | --- |
+| C | C11, CMake 3.16 or newer | `make build-c` |
+| C++ | C++17, CMake 3.16 or newer | `make build-cpp` |
+| Rust | Rust with Cargo, edition 2021 | `make build-rust` |
+| Go | Go 1.22 or newer | `make build-go` |
 
-Last reviewed: 2026-12-19
+The Go module lives in `go/`. C and C++ headers are in their respective
+`include/` directories. The Rust crate is in `rust/`.
+
+For prebuilt C and C++ libraries, run the [installer](scripts/install.sh) from
+the repository with `sh scripts/install.sh --version 0.1.0 --prefix /usr/local`.
+Omit `--version` to select the latest release. The installer verifies the
+archive against `SHA256SUMS` and copies libraries into the prefix's `lib/`
+directory. Headers are available in `c/include/` and `cpp/include/`.
+
+Python and JavaScript/TypeScript bindings use the [C ABI](c/include/table_abi.h).
+See the [Python binding](bindings/python/README.md) and
+[JavaScript/TypeScript binding](bindings/javascript/README.md) guides for
+build requirements and API details.
+
+## Testing
+
+From the repository root, run `make test` for native tests and
+`make test-spec` for specification tests. Run `make test-bindings` to test
+the bindings with their required toolchains installed.
+
+## Documentation
+
+- [Format specification](docs/table-format-specification.md)
+- [API contract](docs/table-api.md)
+- [Security guidance](docs/table-security.md)
+- [Binding contract](docs/table-bindings.md)
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
