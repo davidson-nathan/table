@@ -1,4 +1,4 @@
-use crate::lexer::{Lexer, RawField, RawRecord};
+use crate::lexer::{Lexer, RawRecord};
 use crate::{
     DiscardedField, ErrorCategory, HeaderMode, Mode, NormalizedLimits, Position, RaggedMetadata,
     RaggedPolicy, SourceTree, SynthesizedCell, Table, TableError,

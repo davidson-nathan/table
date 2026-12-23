@@ -1,7 +1,11 @@
 # Native build directories
 /c/build/
+/c/build-release/
 /cpp/build/
+/cpp/build-release/
 /rust/target/
+/build/
+/build-*/
 
 # Go and coverage output
 *.test
@@ -9,12 +13,33 @@ coverage.out
 coverage.html
 go.work
 
-# Native binaries and libraries
+# Native binaries, objects, and libraries
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
+*.o
+*.obj
+*.a
+*.lib
+*.rlib
+*.rmeta
+*.node
+*.pyd
+
+# Python binding artifacts
+__pycache__/
+*.py[cod]
+/bindings/python/build/
+/bindings/python/.pytest_cache/
+
+# JavaScript and TypeScript binding artifacts
+/bindings/javascript/build/
+/bindings/javascript/build-asan/
+/bindings/javascript/dist-test/
+/bindings/javascript/*.tgz
+/bindings/javascript/node_modules/
 
 # IDE and editor files
 .idea/

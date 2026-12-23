@@ -1,0 +1,8 @@
+# LeakSanitizer suppressions for the Node.js runtime itself.
+#
+# Node initializes OpenSSL at startup and leaves a small builtin compression
+# table allocated until process exit. This is a known Node runtime leak, not a
+# defect in the table addon. Suppress only these runtime frames; any leak
+# originating in the addon is still reported and fails the run.
+leak:ossl_load_builtin_compressions
+leak:context_init

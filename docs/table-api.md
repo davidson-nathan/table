@@ -456,4 +456,42 @@ This contract defines no native source, manifest, test, fixture, directory
 skeleton, Makefile target, dependency, runnable example, writer API, iterator,
 reflection encoder, or streaming API.
 
+## Versioned C ABI
+
+The binding boundary is the public header `c/include/table_abi.h` and the
+shared `table_abi` library. It wraps the frozen native C API; it does not
+expose native structure layouts. ABI version 1.0 is represented by major and
+minor macros and by `table_abi_version()`, whose high 16 bits are the major
+version and low 16 bits are the minor version. A consumer requires an equal
+major and a provider minor version at least as high as its requirement.
+`table_abi_features()` reports capability bits. Consumers test the relevant
+`TABLE_ABI_FEATURE_*` bits and ignore unknown bits.
+
+ABI enum values preserve the native numeric values. Input enums outside their
+defined sets return `TABLE_ABI_STATUS_INVALID_ARGUMENT`; output enum values
+unknown to a consumer remain tolerable. Category names return an empty string
+for an unknown category, while mode and ragged names return null.
+
+The options, limits, error, bytes, position, and source-span value structures
+begin with `struct_size`. Callers set this to the size of the structure they
+provide. Providers reject structures too small for the supported version and
+do not access fields before validating their size. Fields are append-only;
+removal or reordering requires a major-version change.
+
+Table and source-tree handles are opaque and have one owner. Destroy functions
+take a pointer to the handle, release it, and set it to null, making repeated
+destruction safe. Borrowed table views must not be destroyed or used as
+unmarshal destinations. Returned bytes are caller-owned and released with
+`table_abi_bytes_destroy`, which clears the value. Errors own no memory; their
+string members are borrowed and remain valid until the next call using that
+error value. Accessor strings and spans are borrowed from their owning handle
+until it is destroyed. The table view borrowed from a source tree is valid only
+while the source tree remains alive. Read-only concurrent access follows the
+native contract; concurrent mutation is unsupported.
+
+The first ABI excludes reader callbacks and `TableReader` entry points,
+equality helpers, and native initialization functions. Parsing and encoding
+behavior is provided by the native public API; no parser logic or native
+structure layout is part of the ABI boundary.
+
 Last reviewed: 2026-09-04

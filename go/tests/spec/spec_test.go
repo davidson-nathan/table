@@ -398,6 +398,48 @@ func runFixture(t *testing.T, root string, current fixture) {
 	if err != nil || !bytes.Equal(canonical, reencoded) {
 		t.Fatalf("canonical encoding is not idempotent: %v", err)
 	}
+	if current.category == "canonical" {
+		assertCanonicalConsumer(t, current, options, expected, expectedOutput)
+	}
+}
+
+func assertCanonicalConsumer(t *testing.T, current fixture, options caseOptions, expected expectedValues, expectedOutput []byte) {
+	t.Helper()
+	consumerOptions := options
+	if consumerOptions.opts.Mode == table.ModeAuto && consumerOptions.input != "file" {
+		if current.mode == "csv" {
+			consumerOptions.opts.Mode = table.ModeCsv
+		} else {
+			consumerOptions.opts.Mode = table.ModeTsv
+		}
+	}
+	var parsed *table.Table
+	var err error
+	if consumerOptions.input == "file" {
+		path := filepath.Join(t.TempDir(), "canonical."+current.mode)
+		if err := os.WriteFile(path, expectedOutput, 0600); err != nil {
+			t.Fatal(err)
+		}
+		parsed, err = table.ParseFile(path, consumerOptions.opts)
+	} else if consumerOptions.input == "reader" {
+		parsed, err = table.ParseReader(bytes.NewReader(expectedOutput), consumerOptions.opts)
+	} else {
+		parsed, err = table.Parse(expectedOutput, consumerOptions.opts)
+	}
+	if err != nil {
+		t.Fatalf("canonical fixture output did not parse: %v", err)
+	}
+	canonicalExpected := expected
+	canonicalExpected.synthesized = []table.SynthesizedCell{}
+	canonicalExpected.discarded = []table.DiscardedField{}
+	assertExpectedValues(t, parsed, canonicalExpected)
+	reencoded, err := parsed.CanonicalBytes(consumerOptions.opts.Limits)
+	if err != nil {
+		t.Fatalf("canonical consumer re-encode failed: %v", err)
+	}
+	if !bytes.Equal(reencoded, expectedOutput) {
+		t.Fatalf("canonical consumer re-encode differs: got %q, want %q", reencoded, expectedOutput)
+	}
 }
 
 func validateExpectedOutput(data []byte) error {

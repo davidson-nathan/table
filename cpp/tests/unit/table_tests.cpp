@@ -1,49 +1,15 @@
 #include "table/table.hpp"
 
-#include <atomic>
-#include <cstdlib>
 #include <iostream>
 #include <istream>
 #include <limits>
-#include <new>
 #include <sstream>
 #include <stdexcept>
 #include <streambuf>
 #include <string>
 #include <utility>
 
-namespace {
-std::atomic<bool> fail_next_allocation{false};
-}
-
-void* operator new(std::size_t size) {
-  if (fail_next_allocation.exchange(false)) {
-    throw std::bad_alloc();
-  }
-  if (void* allocation = std::malloc(size == 0 ? 1 : size)) {
-    return allocation;
-  }
-  throw std::bad_alloc();
-}
-
-void* operator new[](std::size_t size) {
-  if (fail_next_allocation.exchange(false)) {
-    throw std::bad_alloc();
-  }
-  if (void* allocation = std::malloc(size == 0 ? 1 : size)) {
-    return allocation;
-  }
-  throw std::bad_alloc();
-}
-
-void operator delete(void* allocation) noexcept { std::free(allocation); }
-void operator delete[](void* allocation) noexcept { std::free(allocation); }
-void operator delete(void* allocation, std::size_t) noexcept {
-  std::free(allocation);
-}
-void operator delete[](void* allocation, std::size_t) noexcept {
-  std::free(allocation);
-}
+#include "../../src/parser_test_support.hpp"
 
 namespace {
 
@@ -392,9 +358,10 @@ void test_bounded_readers_and_api_validation() {
             unknown_auto.error().category == ErrorCategory::InvalidMode,
         "auto mode rejects unknown extensions before file access");
 
-  fail_next_allocation.store(true);
-  auto allocation_error = Parse("value", Options{});
-  fail_next_allocation.store(false);
+  Result<Table> allocation_error = [&]() {
+    detail::ScopedParserAllocationFailure fail_parser_allocation;
+    return Parse("value", Options{});
+  }();
   check(!allocation_error &&
             allocation_error.error().category == ErrorCategory::ResourceLimit,
         "allocation exceptions are converted without publishing a table");

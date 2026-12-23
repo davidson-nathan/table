@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{BufReader, Cursor};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use table::{
     parse, parse_file, parse_file_lossless, parse_lossless, parse_reader, parse_reader_lossless,
@@ -350,6 +351,9 @@ fn execute_case(case: &Case) -> Result<(), String> {
             {
                 return Err("canonical roundtrip or idempotence mismatch".to_owned());
             }
+            if case.category == "canonical" {
+                execute_canonical_consumer(case, options, &expected_output)?;
+            }
             Ok(())
         }
         Err(error) => {
@@ -360,6 +364,105 @@ fn execute_case(case: &Case) -> Result<(), String> {
             compare_error(&expected, &error)
         }
     }
+}
+
+fn execute_canonical_consumer(
+    case: &Case,
+    case_options: CaseOptions,
+    canonical_output: &[u8],
+) -> Result<(), String> {
+    static NEXT_TEMP_FILE: AtomicU64 = AtomicU64::new(0);
+
+    let mut options = to_api_options(case_options, Limits::default());
+    if case_options.mode == Mode::Auto && case_options.input != InputKind::File {
+        options.mode = case.mode_directory;
+    }
+    let parse_case = if case_options.input == InputKind::File {
+        let extension = if case.mode_directory == Mode::Csv {
+            "csv"
+        } else {
+            "tsv"
+        };
+        let path = std::env::temp_dir().join(format!(
+            "table-spec-{}-{}.{}",
+            std::process::id(),
+            NEXT_TEMP_FILE.fetch_add(1, Ordering::Relaxed),
+            extension
+        ));
+        fs::write(&path, canonical_output)
+            .map_err(|error| format!("cannot write canonical input: {error}"))?;
+        let mut parse_case = case.clone();
+        parse_case.source = path.clone();
+        let result = run_parse(&parse_case, canonical_output, options, case_options.input)
+            .map_err(|error| format!("canonical fixture output did not parse: {error}"));
+        let cleanup = fs::remove_file(path);
+        if let Err(error) = cleanup {
+            return Err(format!("cannot remove temporary canonical input: {error}"));
+        }
+        result?
+    } else {
+        run_parse(case, canonical_output, options, case_options.input)
+            .map_err(|error| format!("canonical fixture output did not parse: {error}"))?
+    };
+    let expected_values = read_companion(case, "expected.values")?;
+    compare_canonical_values(&parse_case, &expected_values)?;
+    let reencoded = parse_case
+        .canonical_bytes(options.limits)
+        .map_err(|error| format!("canonical consumer re-encode failed: {error}"))?;
+    if reencoded != canonical_output {
+        return Err("canonical consumer re-encode differs from expected.output".to_owned());
+    }
+    Ok(())
+}
+
+fn compare_canonical_values(table: &Table, bytes: &[u8]) -> Result<(), String> {
+    let lines = structured_lines(bytes, "expected.values")?;
+    let mut expected = Vec::new();
+    let mut expected_policy = None;
+    for line in lines {
+        let mut parts = line.splitn(3, '\t');
+        let kind = parts.next().unwrap_or_default();
+        let path = parts
+            .next()
+            .ok_or_else(|| "missing values path".to_owned())?;
+        let payload = parts
+            .next()
+            .ok_or_else(|| "missing values JSON payload".to_owned())?;
+        if kind != "table" || path.is_empty() {
+            return Err("invalid expected.values record".to_owned());
+        }
+        let decoded = JsonParser::new(payload).parse()?;
+        if path == "/ragged" {
+            let Json::Object(members) = decoded else {
+                return Err("invalid expected ragged metadata".to_owned());
+            };
+            expected_policy = members.into_iter().find_map(|(key, value)| {
+                if key == "policy" {
+                    if let Json::String(policy) = value {
+                        return Some(policy);
+                    }
+                }
+                None
+            });
+        } else {
+            expected.push((path.to_owned(), decoded));
+        }
+    }
+    let actual = table_values(table)
+        .into_iter()
+        .filter(|(path, _)| path != "/ragged")
+        .collect::<Vec<_>>();
+    if expected != actual {
+        return Err("canonical semantic values differ from expected.values".to_owned());
+    }
+    let ragged = table.ragged_metadata();
+    if expected_policy.as_deref() != Some(table.ragged_policy().as_str())
+        || !ragged.synthesized.is_empty()
+        || !ragged.discarded.is_empty()
+    {
+        return Err("canonical ragged metadata mismatch".to_owned());
+    }
+    Ok(())
 }
 
 fn execute_limit_case(case: &Case, source: Vec<u8>, options: CaseOptions) -> Result<(), String> {

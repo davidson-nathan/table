@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Set up TypeScript
+        run: |
+          npm install --prefix tmp/typescript --ignore-scripts --no-save --no-package-lock typescript@5.8.3
+          echo "$PWD/tmp/typescript/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: make test check-bindings
+      - name: Set the package version in the runner checkout
+        if: inputs.version != ''
+        working-directory: bindings/javascript
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
+      - name: Pack and test the Linux x64 addon outside the checkout
+        run: |
+          mkdir -p tmp/pack
+          npm pack ./bindings/javascript --pack-destination tmp/pack
+          package=( "$PWD"/tmp/pack/*.tgz )
+          cd "$(mktemp -d)"
+          npm install --ignore-scripts --no-audit --no-fund "${package[0]}"
+          node -e 'if (require("@nathansan/table").abiVersion() !== "1.0") process.exit(1)'
+      - name: Record the package checksum
+        working-directory: tmp/pack
+        run: |
+          packages=( *.tgz )
+          [[ ${#packages[@]} == 1 && -s "${packages[0]}" ]]
+          sha256sum -- "${packages[0]}" > "${packages[0]}.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: npm-package
+          path: tmp/pack/*.tgz*
+          if-no-files-found: error
+
+  sdk:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm, macos-26-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - name: Build native libraries and test the Python extension
+        run: |
+          make build-c build-cpp build-bindings-python test-bindings-python
+      - name: Assemble C and C++ SDK
+        run: |
+          mkdir -p sdk/include sdk/lib
+          cp LICENSE sdk/
+          cp -R c/include/. cpp/include/. sdk/include/
+          extension=so
+          if [[ "$RUNNER_OS" == macOS ]]; then extension=dylib; fi
+          cp c/build/libtable_c.a "c/build/libtable_abi.$extension" cpp/build/libtable_cpp.a sdk/lib/
+          tar -czf "table-sdk-$RUNNER_OS-$RUNNER_ARCH.tar.gz" -C sdk .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-sdk-${{ matrix.os }}
+          path: table-sdk-*.tar.gz
+          if-no-files-found: error

@@ -1,3 +1,5 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "table/table.hpp"
 
 #include <algorithm>
@@ -17,6 +19,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <unistd.h>
 
 namespace {
 
@@ -557,6 +560,7 @@ Json json_object(std::vector<std::pair<std::string, Json>> values) {
 }
 
 bool expected_values(const table::Table& value, std::string& error,
+                     bool require_empty_recovery,
                      std::vector<std::pair<std::string, Json>>& expected) {
   const auto mode_name = value.mode() == table::Mode::Csv ? "csv" : "tsv";
   expected.emplace_back("/mode", json_string(mode_name));
@@ -595,6 +599,12 @@ bool expected_values(const table::Table& value, std::string& error,
     error = "ragged metadata access failed";
     return false;
   }
+  if (require_empty_recovery &&
+      (!metadata.value()->synthesized.empty() ||
+       !metadata.value()->discarded.empty())) {
+    error = "canonical consumer produced ragged recovery metadata";
+    return false;
+  }
   const char* policy = "error";
   if (value.ragged_policy() == table::RaggedPolicy::PadEmpty) {
     policy = "pad-empty";
@@ -623,9 +633,9 @@ bool expected_values(const table::Table& value, std::string& error,
 }
 
 bool validate_values(std::string_view contents, const table::Table& value,
-                     std::string& reason) {
+                     std::string& reason, bool require_empty_recovery = false) {
   std::vector<std::pair<std::string, Json>> expected;
-  if (!expected_values(value, reason, expected)) {
+  if (!expected_values(value, reason, require_empty_recovery, expected)) {
     return false;
   }
   std::size_t start = 0;
@@ -652,7 +662,29 @@ bool validate_values(std::string_view contents, const table::Table& value,
     }
     Json actual;
     JsonParser parser(line.substr(second_tab + 1));
-    if (!parser.parse(actual) || !(actual == expected[index].second)) {
+    if (!parser.parse(actual)) {
+      reason = "values companion payload differs from semantic values";
+      return false;
+    }
+    bool matches = actual == expected[index].second;
+    if (require_empty_recovery && expected[index].first == "/ragged") {
+      const auto find_policy = [](const Json& ragged) -> const Json* {
+        if (ragged.kind != Json::Kind::Object) {
+          return nullptr;
+        }
+        for (const auto& field : ragged.object) {
+          if (field.first == "policy") {
+            return &field.second;
+          }
+        }
+        return nullptr;
+      };
+      const Json* actual_policy = find_policy(actual);
+      const Json* expected_policy = find_policy(expected[index].second);
+      matches = actual_policy != nullptr && expected_policy != nullptr &&
+                *actual_policy == *expected_policy;
+    }
+    if (!matches) {
       reason = "values companion payload differs from semantic values";
       return false;
     }
@@ -1154,6 +1186,33 @@ bool verify_reparse(const table::Table& original, std::string_view canonical,
   return true;
 }
 
+bool write_temporary_file(std::string_view contents, fs::path& path) {
+  std::array<char, 32> name{};
+  constexpr std::string_view pattern = "/tmp/table-spec-XXXXXX";
+  std::copy(pattern.begin(), pattern.end(), name.begin());
+  const int descriptor = mkstemp(name.data());
+  if (descriptor < 0) {
+    return false;
+  }
+  path = name.data();
+  std::size_t offset = 0;
+  while (offset < contents.size()) {
+    const auto written =
+        write(descriptor, contents.data() + offset, contents.size() - offset);
+    if (written <= 0) {
+      close(descriptor);
+      unlink(name.data());
+      return false;
+    }
+    offset += static_cast<std::size_t>(written);
+  }
+  if (close(descriptor) != 0) {
+    unlink(name.data());
+    return false;
+  }
+  return true;
+}
+
 bool run_fixture(const Fixture& fixture, std::string& reason) {
   std::string source;
   if (!read_file(fixture.source_path, source, 16U * 1024U * 1024U)) {
@@ -1261,6 +1320,66 @@ bool run_fixture(const Fixture& fixture, std::string& reason) {
   }
   if (!verify_reparse(*parsed.value(), *canonical.value(), options, reason)) {
     return false;
+  }
+  if (fixture.category == "canonical") {
+    Fixture consumer_fixture = fixture;
+    FixtureOptions consumer_fixture_options = fixture_options;
+    table::Options consumer_options = options;
+    fs::path temporary_path;
+    if (consumer_fixture_options.auto_mode) {
+      consumer_fixture_options.auto_mode = false;
+      consumer_fixture_options.mode =
+          fixture.mode_directory == "csv" ? table::Mode::Csv : table::Mode::Tsv;
+      consumer_options.mode = consumer_fixture_options.mode;
+    }
+    if (consumer_fixture_options.input == "file") {
+      if (!write_temporary_file(expected_output, temporary_path)) {
+        reason = "canonical output could not be written for file parsing";
+        return false;
+      }
+      consumer_fixture.source_path = temporary_path;
+    }
+    auto consumed =
+        parse_table(consumer_fixture, expected_output,
+                    consumer_fixture_options, consumer_options);
+    if (!consumed) {
+      if (!temporary_path.empty()) {
+        std::error_code ignored;
+        fs::remove(temporary_path, ignored);
+      }
+      reason = "canonical output was rejected by the consumer parse";
+      return false;
+    }
+    if (!validate_values(expected_values_text, *consumed.value(), reason,
+                         true)) {
+      if (!temporary_path.empty()) {
+        std::error_code ignored;
+        fs::remove(temporary_path, ignored);
+      }
+      return false;
+    }
+    auto consumed_canonical =
+        consumed.value()->canonical_bytes(consumer_options.limits);
+    if (!consumed_canonical || *consumed_canonical.value() != expected_output) {
+      if (!temporary_path.empty()) {
+        std::error_code ignored;
+        fs::remove(temporary_path, ignored);
+      }
+      reason = "consumer canonical bytes differ from the output companion";
+      return false;
+    }
+    if (!verify_reparse(*consumed.value(), *consumed_canonical.value(),
+                        consumer_options, reason)) {
+      if (!temporary_path.empty()) {
+        std::error_code ignored;
+        fs::remove(temporary_path, ignored);
+      }
+      return false;
+    }
+    if (!temporary_path.empty()) {
+      std::error_code ignored;
+      fs::remove(temporary_path, ignored);
+    }
   }
   return verify_identity(fixture, source, fixture_options, options,
                          *parsed.value(), reason);

@@ -1,0 +1,49 @@
+{
+  "name": "@nathansan/table",
+  "version": "0.1.0",
+  "description": "Typed JavaScript and TypeScript binding for the table C ABI",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "require": "./lib/index.js",
+      "default": "./lib/index.js"
+    }
+  },
+  "files": [
+    "lib/index.d.ts",
+    "lib/index.js",
+    "lib/native.js",
+    "lib/native.d.ts",
+    "lib/table_node.node",
+    "lib/libtable_abi.so",
+    "lib/libtable_abi.dylib",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "cmake -S ../../c -B ../../c/build -DCMAKE_BUILD_TYPE=Release && cmake --build ../../c/build --target table_abi && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && tsc -p tsconfig.json",
+    "prepack": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs'); const libraries={linux:'lib/libtable_abi.so',darwin:'lib/libtable_abi.dylib'}; const library=libraries[process.platform]; if (!library) { console.error('Unsupported package platform: ' + process.platform); process.exitCode = 1; } for (const file of ['lib/index.js', 'lib/index.d.ts', 'lib/native.js', 'lib/native.d.ts', 'lib/table_node.node', library].filter(Boolean)) { if (!fs.existsSync(file)) { console.error('Missing package artifact: ' + file); process.exitCode = 1; } }\"",
+    "test": "npm run build && tsc -p tsconfig.tests.json && node --test test/*.test.js dist-test/test-ts/*.test.js && if tsc -p tsconfig.negative.json; then echo 'negative TypeScript fixture unexpectedly passed' >&2; exit 1; fi",
+    "test:asan": "cmake -S . -B build-asan -DTABLE_ASAN_BUILD=ON && cmake --build build-asan && node scripts/test-asan.js"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nathansandev/table.git",
+    "directory": "bindings/javascript"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "x64"
+  ]
+}

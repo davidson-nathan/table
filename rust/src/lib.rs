@@ -338,23 +338,8 @@ impl TableError {
         self
     }
 
-    pub(crate) fn with_expected_actual(
-        mut self,
-        expected: &'static str,
-        actual: &'static str,
-    ) -> Self {
-        self.expected = Some(expected);
-        self.actual = Some(actual);
-        self
-    }
-
     pub(crate) fn with_actual(mut self, actual: &'static str) -> Self {
         self.actual = Some(actual);
-        self
-    }
-
-    pub(crate) fn with_detail(mut self, detail: String) -> Self {
-        self.detail = Some(detail);
         self
     }
 

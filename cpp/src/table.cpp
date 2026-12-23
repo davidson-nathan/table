@@ -1,4 +1,5 @@
 #include "table/table.hpp"
+#include "parser_test_support.hpp"
 
 #include <algorithm>
 #include <array>
@@ -12,6 +13,8 @@
 
 namespace table {
 namespace {
+
+thread_local bool fail_parser_allocation = false;
 
 constexpr std::array<std::int64_t, 14> kDefaults{
     16777216, 1000000, 1000000, 16384, 16777216, 16384, 1048576,
@@ -459,6 +462,7 @@ class Parser {
   }
 
   bool run() {
+    maybe_fail_parser_allocation();
     State state = State::Start;
     unsigned char first = 0;
     unsigned char second = 0;
@@ -1333,6 +1337,23 @@ struct TableAccess {
 };
 
 }  // namespace detail
+
+detail::ScopedParserAllocationFailure::
+    ScopedParserAllocationFailure() noexcept
+    : previous_(fail_parser_allocation) {
+  fail_parser_allocation = true;
+}
+
+detail::ScopedParserAllocationFailure::~ScopedParserAllocationFailure() {
+  fail_parser_allocation = previous_;
+}
+
+void detail::maybe_fail_parser_allocation() {
+  if (fail_parser_allocation) {
+    fail_parser_allocation = false;
+    throw std::bad_alloc();
+  }
+}
 
 std::string_view category_name(ErrorCategory category) noexcept {
   switch (category) {

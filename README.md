@@ -2,16 +2,21 @@
 
 `table` is a specification-first, multi-format table library. The initial
 format family contains strict CSV and TSV modes. Independent native
-implementations are planned for C, C++, Rust, and Go.
+implementations are provided for C, C++, Rust, and Go.
 
 ## Current status
 
-The repository currently contains the foundation, normative format and fixture
-contracts, the complete AST/CST API contract, shared specification and fuzz
-inputs, and planning documents. Native parsers, public language API
-implementations, and release artifacts are not implemented yet. The root
-Makefile deliberately reports missing implementation work rather than treating
-an empty language directory as success.
+The repository contains the normative format and fixture contracts, the
+AST-level `Table` and CST `SourceTree` API contract, shared specification and
+fuzz inputs, and four independent native implementations under `c/`, `cpp/`,
+`rust/`, and `go/`. Each implementation owns its lexer, parser, semantic table,
+source-preserving tree, encoder, diagnostics, limits, and tests, and each builds
+and passes its unit, specification, and fuzz-replay suites.
+
+No release artifacts are published yet. The C ABI and ABI-based bindings are
+present in the working tree. The root Makefile orchestrates the language builds and
+tests and fails when a required manifest, source tree, test, or specification
+runner is absent, so it never reports an empty language tree as success.
 
 ## Initial format scope
 
@@ -29,25 +34,28 @@ an empty language directory as success.
 ## Repository layout
 
 ```text
-c/                         Native C implementation and later C ABI
+c/                         Native C implementation, including the C ABI
 cpp/                       Independent C++ implementation
 rust/                      Independent Rust implementation
 go/                        Independent Go implementation and nested module
 tests/fixtures/            Shared specification and fuzz data
 docs/                      Normative and public documentation
-bindings/                  Future ABI-based bindings
+bindings/                  ABI-based bindings (Python, JavaScript/TypeScript)
 dev/                       Plans, blockers, issues, and completed work
 ```
 
 The normative specification is maintained in the
 [format specification](docs/table-format-specification.md). Public behavior is
 documented in the [API](docs/table-api.md), [security](docs/table-security.md),
-and [release](docs/table-release.md) documents. Shared data will be maintained
-under `tests/fixtures/`; native runners remain inside their owning language
-tree. No implementation may reuse another implementation's parser or AST/CST
-storage.
+[release](docs/table-release.md), and [bindings](docs/table-bindings.md)
+documents. Shared specification and fuzz
+data is maintained under `tests/fixtures/`; native runners remain inside their
+owning language tree. No implementation may reuse another implementation's
+parser or AST/CST storage.
 
-## Planned commands
+## Commands
+
+The root Makefile provides these targets:
 
 ```text
 make build
@@ -58,9 +66,10 @@ make vet
 make check
 ```
 
-These commands become executable as the language implementations are added.
-Until then, required build and test targets fail with a clear missing-work
-message.
+`make build` builds all four implementations. `make test` runs their unit
+suites, `make test-spec` runs their language-local specification runners, and
+`make fmt` and `make vet` format and vet the Go implementation. `make check`
+runs formatting, vet, and tests together.
 
 ## Development workflow
 
@@ -69,4 +78,4 @@ delivery checklist. Blockers belong in `dev/blockers/`, active issues belong
 in the severity directories under `dev/issues/`, and completed work moves to
 `dev/archive/`.
 
-Last reviewed: 2026-09-04
+Last reviewed: 2026-12-19

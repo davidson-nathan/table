@@ -1,3 +1,5 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "table.h"
 
 #include <dirent.h>
@@ -9,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 typedef struct Bytes {
   unsigned char *data;
@@ -850,8 +853,12 @@ static bool json_array_matches(JsonCursor *json, const TableString *expected,
   return json_equals_literal(json, "]");
 }
 
-static bool json_ragged_matches(JsonCursor *json, const Table *table) {
+static bool json_ragged_matches(JsonCursor *json, const Table *table,
+                                bool require_empty_recovery) {
   size_t index;
+  if (require_empty_recovery &&
+      (table->synthesized_count != 0U || table->discarded_count != 0U))
+    return false;
   if (!json_equals_literal(json, "{") || !json_key(json, "policy") ||
       !json_equals_literal(json, ":"))
     return false;
@@ -861,6 +868,8 @@ static bool json_ragged_matches(JsonCursor *json, const Table *table) {
         !json_string_equal(json, (const unsigned char *)policy, strlen(policy)))
       return false;
   }
+  if (require_empty_recovery)
+    return true;
   if (!json_equals_literal(json, ",") || !json_key(json, "synthesized") ||
       !json_equals_literal(json, ":["))
     return false;
@@ -900,7 +909,8 @@ static bool json_ragged_matches(JsonCursor *json, const Table *table) {
 static bool values_record_matches(const unsigned char *path, size_t path_length,
                                   const unsigned char *payload,
                                   size_t payload_length, const Table *table,
-                                  size_t expected_row) {
+                                  size_t expected_row,
+                                  bool require_empty_recovery) {
   JsonCursor json = {payload, payload_length, 0U};
   if (path_length == 5U && memcmp(path, "/mode", 5U) == 0) {
     const char *mode = table_mode_name(table->mode);
@@ -921,7 +931,7 @@ static bool values_record_matches(const unsigned char *path, size_t path_length,
            json_done(&json);
   }
   if (path_length == 7U && memcmp(path, "/ragged", 7U) == 0) {
-    return json_ragged_matches(&json, table);
+    return json_ragged_matches(&json, table, require_empty_recovery);
   }
   if (path_length > 6U && memcmp(path, "/rows/", 6U) == 0) {
     uint64_t row;
@@ -935,7 +945,8 @@ static bool values_record_matches(const unsigned char *path, size_t path_length,
   return false;
 }
 
-static bool validate_values(const Bytes *bytes, const Table *table) {
+static bool validate_values(const Bytes *bytes, const Table *table,
+                            bool require_empty_recovery) {
   static const char *const fixed_paths[] = {"/mode", "/header_present",
                                             "/columns"};
   size_t cursor = 0U;
@@ -964,7 +975,8 @@ static bool validate_values(const Bytes *bytes, const Table *table) {
     if (second_length != strlen(fixed_paths[record_index]) ||
         memcmp(first + 1, fixed_paths[record_index], second_length) != 0 ||
         !values_record_matches(first + 1, second_length, second + 1,
-                               third_length, table, 0U))
+                               third_length, table, 0U,
+                               require_empty_recovery))
       return false;
     (void)first_length;
   }
@@ -992,7 +1004,8 @@ static bool validate_values(const Bytes *bytes, const Table *table) {
     if (path_length != (size_t)expected_length ||
         memcmp(first + 1, expected_path, path_length) != 0 ||
         !values_record_matches(first + 1, path_length, second + 1,
-                               payload_length, table, row))
+                               payload_length, table, row,
+                               require_empty_recovery))
       return false;
   }
   if (!read_line(bytes->data, bytes->length, &cursor, &line, &line_length))
@@ -1011,7 +1024,8 @@ static bool validate_values(const Bytes *bytes, const Table *table) {
     payload_length = line_length - (size_t)(second + 1 - line);
     if (path_length != 7U || memcmp(first + 1, "/ragged", 7U) != 0 ||
         !values_record_matches(first + 1, path_length, second + 1,
-                               payload_length, table, 0U))
+                               payload_length, table, 0U,
+                               require_empty_recovery))
       return false;
   }
   return cursor == bytes->length;
@@ -1324,6 +1338,34 @@ static TableStatus memory_consume(void *context, size_t count) {
   return TABLE_STATUS_OK;
 }
 
+static bool write_temporary_bytes(const Bytes *bytes, char *path,
+                                  size_t path_capacity) {
+  static const char template[] = "/tmp/table-spec-XXXXXX";
+  size_t offset = 0U;
+  int descriptor;
+  if (sizeof(template) > path_capacity)
+    return false;
+  memcpy(path, template, sizeof(template));
+  descriptor = mkstemp(path);
+  if (descriptor < 0)
+    return false;
+  while (offset < bytes->length) {
+    ssize_t written =
+        write(descriptor, bytes->data + offset, bytes->length - offset);
+    if (written <= 0) {
+      (void)close(descriptor);
+      (void)unlink(path);
+      return false;
+    }
+    offset += (size_t)written;
+  }
+  if (close(descriptor) != 0) {
+    (void)unlink(path);
+    return false;
+  }
+  return true;
+}
+
 static bool fixture_paths(const char *root, FixtureCase *fixture, char *options,
                           size_t options_capacity, char *values,
                           size_t values_capacity, char *error,
@@ -1488,6 +1530,8 @@ static bool run_case(const char *root, const FixtureCase *fixture,
   bool source_expected;
   bool needs_tree;
   bool failed = false;
+  char canonical_path[] = "/tmp/table-spec-XXXXXX";
+  bool canonical_path_created = false;
   if (!fixture_paths(root, (FixtureCase *)fixture, options_path,
                      sizeof(options_path), values_path, sizeof(values_path),
                      error_path, sizeof(error_path), output_path,
@@ -1586,7 +1630,8 @@ static bool run_case(const char *root, const FixtureCase *fixture,
     TableOptions reparse_options = options;
     TableStatus reparse_status;
     table_init(&reparsed);
-    if (status != TABLE_STATUS_OK || !validate_values(&values, &table)) {
+    if (status != TABLE_STATUS_OK ||
+        !validate_values(&values, &table, false)) {
       failed = true;
       table_destroy(&reparsed);
       table_bytes_destroy(&output);
@@ -1619,6 +1664,86 @@ static bool run_case(const char *root, const FixtureCase *fixture,
     table_destroy(&reparsed);
     table_bytes_destroy(&repeated);
     table_bytes_destroy(&output);
+    if (!failed && strcmp(category, "canonical") == 0) {
+      Table consumer;
+      Table consumer_reparsed;
+      TableBytes consumer_output = {0};
+      TableBytes consumer_repeated = {0};
+      TableStatus consumer_status;
+      TableOptions consumer_options = options;
+      table_init(&consumer);
+      table_init(&consumer_reparsed);
+      if (strcmp(case_options.mode, "auto") == 0)
+        consumer_options.mode = strcmp(container_mode, "csv") == 0
+                                    ? TABLE_MODE_CSV
+                                    : TABLE_MODE_TSV;
+      memset(&actual_error, 0, sizeof(actual_error));
+      if (strcmp(case_options.input, "file") == 0) {
+        if (!write_temporary_bytes(&expected_output, canonical_path,
+                                   sizeof(canonical_path))) {
+          failed = true;
+        } else {
+          canonical_path_created = true;
+          consumer_status = table_parse_file(canonical_path, &consumer_options,
+                                             &consumer, &actual_error);
+          if (consumer_status != TABLE_STATUS_OK)
+            failed = true;
+        }
+      } else if (strcmp(case_options.input, "reader") == 0) {
+        MemoryReader memory = {expected_output.data, expected_output.length, 0U};
+        TableReader reader = {&memory, memory_peek, memory_consume};
+        consumer_status = table_parse_reader(&reader, &consumer_options,
+                                             &consumer, &actual_error);
+        if (consumer_status != TABLE_STATUS_OK)
+          failed = true;
+      } else {
+        consumer_status = table_parse(expected_output.data,
+                                      expected_output.length,
+                                      &consumer_options, &consumer,
+                                      &actual_error);
+        if (consumer_status != TABLE_STATUS_OK)
+          failed = true;
+      }
+      if (!failed && !validate_values(&values, &consumer, true))
+        failed = true;
+      if (!failed) {
+        consumer_status = table_canonical_bytes(
+            &consumer, &consumer_options.limits, &consumer_output,
+            &actual_error);
+        if (consumer_status != TABLE_STATUS_OK ||
+            consumer_output.length != expected_output.length ||
+            (consumer_output.length != 0U &&
+             memcmp(consumer_output.data, expected_output.data,
+                    consumer_output.length) != 0))
+          failed = true;
+      }
+      if (!failed) {
+        TableOptions reparse_options = consumer_options;
+        reparse_options.mode = consumer.mode;
+        consumer_status = table_parse(consumer_output.data,
+                                      consumer_output.length, &reparse_options,
+                                      &consumer_reparsed, &actual_error);
+        if (consumer_status != TABLE_STATUS_OK ||
+            !table_equal_content(&consumer, &consumer_reparsed) ||
+            !table_equal_format(&consumer, &consumer_reparsed)) {
+          failed = true;
+        } else {
+          consumer_status = table_canonical_bytes(
+              &consumer_reparsed, &reparse_options.limits, &consumer_repeated,
+              &actual_error);
+          if (consumer_status != TABLE_STATUS_OK ||
+              consumer_repeated.length != expected_output.length ||
+              (consumer_repeated.length != 0U &&
+               memcmp(consumer_repeated.data, expected_output.data,
+                      consumer_repeated.length) != 0))
+            failed = true;
+        }
+      }
+      table_bytes_destroy(&consumer_repeated);
+      table_bytes_destroy(&consumer_output);
+      table_destroy(&consumer_reparsed);
+      table_destroy(&consumer);
+    }
   }
 parsed_finish:
   table_destroy(&table);
@@ -1630,6 +1755,8 @@ finish:
   bytes_destroy(&expected_error_bytes);
   bytes_destroy(&expected_output);
   bytes_destroy(&limits_bytes);
+  if (canonical_path_created)
+    (void)unlink(canonical_path);
   return !failed;
 }
 

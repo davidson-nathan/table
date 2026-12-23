@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Preview only (e.g. 0.2.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: resolve
+        shell: bash
+        env:
+          PREVIEW: ${{ inputs.version }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag="v$PREVIEW"
+          else
+            [[ "$GITHUB_REF_TYPE" == tag ]]
+            git merge-base --is-ancestor HEAD origin/main
+            tag="$GITHUB_REF_NAME"
+          fi
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[a-zA-Z][a-zA-Z0-9-]*(\.[a-zA-Z0-9-]+)*)?$ ]] || {
+            echo "error: enter a release version such as 0.2.0 or 0.2.0-rc.1" >&2
+            exit 1
+          }
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  approve:
+    if: github.event_name != 'workflow_dispatch'
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: release-approval
+    permissions: {}
+    steps:
+      - run: echo "Approved $GITHUB_REF_NAME"
+
+  release:
+    needs: approve
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: npm-package
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: release-sdk-*
+          path: dist
+          merge-multiple: true
+      - name: Publish verified release assets
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c --strict -- *.tgz.sha256
+          archives=( *.tar.gz )
+          [[ -s "${archives[0]}" && ${#archives[@]} == 4 ]]
+          sha256sum -- *.tgz *.tar.gz > SHA256SUMS
+          args=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${args[@]}" ./*.tgz ./*.tar.gz SHA256SUMS
+
+  npm:
+    needs: release
+    environment: npm
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: npm-package
+          path: dist
+      - name: Check package identity and publish the tested archive
+        working-directory: dist
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          package="nathansan-table-$version.tgz"
+          sha256sum --check --strict "$package.sha256"
+          tar -xOf "$package" package/package.json | node -e '
+            const manifest = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            if (manifest.name !== "@nathansan/table" || manifest.version !== process.argv[1])
+              throw new Error("Unexpected package name or version");
+          ' "$version"
+          channel=latest
+          if [[ "$version" == *-* ]]; then
+            channel=${version#*-}
+            channel=${channel%%.*}
+            [[ "$channel" != latest ]]
+          fi
+          npm publish "./$package" --access public --provenance --ignore-scripts --tag "$channel"
