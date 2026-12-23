@@ -92,7 +92,6 @@ the bindings with their required toolchains installed.
 
 - [Format specification](docs/table-format-specification.md)
 - [API contract](docs/table-api.md)
-- [Security guidance](docs/table-security.md)
 - [Binding contract](docs/table-bindings.md)
 
 ## License

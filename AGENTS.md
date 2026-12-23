@@ -126,8 +126,8 @@ not solved by adding installation or download steps to the repository.
 ## Documentation
 
 `docs/table-format-specification.md` is the single authority for CSV and TSV
-grammar and format behavior. API, security, and release documents may explain
-the contract but must not redefine it. Runnable examples require exact expected
+grammar and format behavior. API and binding documents may explain the
+contract but must not redefine it. Runnable examples require exact expected
 stdout and the specification version. Non-runnable grammar and API sketches
 must be marked accordingly.
 

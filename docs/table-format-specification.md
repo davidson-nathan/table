@@ -5,9 +5,9 @@
 This document is the single normative authority for the initial `table` CSV and
 TSV formats and for their shared specification-fixture companions. It freezes
 the format behavior described by plan 010 and the observable AST-level `Table`
-and CST/`SourceTree` boundaries described by plan 020. The plans, API documentation,
-security documentation, release documentation, and native implementations must
-not redefine a rule in this document.
+and CST/`SourceTree` boundaries described by plan 020. The plans, API and binding
+documentation, and native implementations must not redefine a rule in this
+document.
 
 The immutable specification versions are:
 

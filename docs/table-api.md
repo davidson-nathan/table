@@ -442,6 +442,31 @@ the format specification. API errors without a source position omit that
 group. Limit validation and mode/representation validation happen before
 source parsing, and no failed operation publishes a partial value.
 
+## Input trust and ownership across languages
+
+Treat all source bytes as untrusted. Cells remain strings and are never
+evaluated or used to select files, modes, or external resources. Only an
+explicit file API opens a caller-supplied path. Automatic mode selection uses
+the filename extension, without inspecting source content. The format
+specification defines validation, limits, and diagnostic precedence.
+
+A failed parse publishes no table or source tree. Failed unmarshalling leaves
+the destination unchanged, and byte-returning canonical encoders return no
+partial output. Do not mutate input while a parse is reading it. Lossless
+parsing retains its own source bytes, so changes to the original input after
+return cannot alter identity output.
+
+| Language | Ownership and lifetime |
+|---|---|
+| C | Initialize and destroy tables and source trees with their matching functions. Cell and column strings are borrowed from the table. A tree's table view is borrowed from the tree. Release an owned identity copy with `table_bytes_destroy`. |
+| C++ | Tables and trees own their storage. A tree's table pointer remains valid while the tree is alive and unmoved. Identity bytes are returned as an owned string. |
+| Rust | Table accessors and identity slices borrow from their owners. Copy an identity slice if it must outlive the tree. |
+| Go | Accessors return defensive copies where needed, including identity bytes and the table view. Concurrent read-only access and independent parses are supported. |
+
+Canonical encoding and identity rendering are separate operations. Identity
+preserves source bytes, including fields discarded by ragged-row recovery.
+The C, C++, and Rust APIs do not declare a broader concurrency guarantee.
+
 ## Native equivalence and scope
 
 The C, C++, Rust, and Go implementations independently own their lexers,
