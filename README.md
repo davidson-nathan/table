@@ -64,12 +64,18 @@ make test-spec
 make fmt
 make vet
 make check
+make ci
 ```
 
 `make build` builds all four implementations. `make test` runs their unit
 suites, `make test-spec` runs their language-local specification runners, and
 `make fmt` and `make vet` format and vet the Go implementation. `make check`
 runs formatting, vet, and tests together.
+
+`make ci` runs the CI test and binding checks, verifies the packed JavaScript
+addon locally, and builds and checks the SDK archive for the current host.
+It requires the installed CI toolchains and does not publish packages.
+GitHub Actions still runs the full operating system and architecture matrix.
 
 ## Development workflow
 

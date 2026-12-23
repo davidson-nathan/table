@@ -175,6 +175,43 @@ vet:
 
 check: fmt vet test
 
+.PHONY: ci ci-test ci-sdk ci-package
+# Run CI jobs sequentially because the native and binding builds share c/build.
+ci:
+	$(MAKE) ci-test
+	$(MAKE) ci-sdk
+
+ci-test:
+	$(MAKE) -j1 test check-bindings
+	$(MAKE) ci-package
+
+# Exercise the packed addon without installing a package or accessing a registry.
+ci-package:
+	@set -eu; \
+		tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+		$(NPM) pack ./$(JAVASCRIPT_BINDING_DIR) --offline --pack-destination "$$tmp"; \
+		set -- "$$tmp"/*.tgz; test "$$#" -eq 1 && test -s "$$1"; \
+		mkdir "$$tmp/unpacked"; tar -xzf "$$1" -C "$$tmp/unpacked"; \
+		$(NODE) -e 'if (require(process.argv[1]).abiVersion() !== "1.0") process.exit(1)' "$$tmp/unpacked/package"; \
+		if command -v sha256sum >/dev/null 2>&1; then \
+			sha256sum "$$1" > "$$1.sha256"; sha256sum -c "$$1.sha256"; \
+		else \
+			shasum -a 256 "$$1" > "$$1.sha256"; shasum -a 256 -c "$$1.sha256"; \
+		fi
+
+# Validate the SDK for the host OS and architecture. CI runs its full OS matrix.
+ci-sdk:
+	$(MAKE) -j1 build-c build-cpp build-bindings-python test-bindings-python
+	@set -eu; \
+		tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+		case $$(uname -s) in Darwin) ext=dylib ;; Linux) ext=so ;; *) echo 'table: unsupported SDK platform' >&2; exit 1 ;; esac; \
+		mkdir -p "$$tmp/sdk/include" "$$tmp/sdk/lib"; \
+		cp LICENSE "$$tmp/sdk/"; \
+		cp -R c/include/. cpp/include/. "$$tmp/sdk/include/"; \
+		cp "$(C_BUILD_DIR)/libtable_c.a" "$(C_BUILD_DIR)/libtable_abi.$$ext" "$(CPP_BUILD_DIR)/libtable_cpp.a" "$$tmp/sdk/lib/"; \
+		tar -czf "$$tmp/table-sdk.tar.gz" -C "$$tmp/sdk" .; \
+		tar -tzf "$$tmp/table-sdk.tar.gz"
+
 clean:
 	rm -rf coverage.out coverage.html $(C_BUILD_DIR) $(CPP_BUILD_DIR)
 	@if test -f "$(GO_DIR)/go.mod"; then $(GO) -C $(GO_DIR) clean ./...; fi
@@ -193,4 +230,5 @@ help:
 		'fmt         Format the Go implementation' \
 		'vet         Run Go vet' \
 		'check       Run formatting, vet, and tests' \
+		'ci          Simulate CI tests, package checks, and the host SDK job' \
 		'clean       Remove generated build and coverage artifacts'
