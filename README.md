@@ -47,7 +47,7 @@ func main() {
 }
 ```
 
-Expected output
+Expected stdout
 
 ```text
 Ada: engineer
@@ -89,6 +89,8 @@ From the repository root, run `make test` for native tests and
 the bindings with their required toolchains installed.
 
 ## Documentation
+
+Start with the [documentation index](docs/README.md) for examples and reference material.
 
 - [Format specification](docs/table-format-specification.md)
 - [API contract](docs/table-api.md)

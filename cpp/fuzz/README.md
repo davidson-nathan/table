@@ -1,6 +1,11 @@
 # C++ fuzz harnesses
 
-Future C++ fuzz harnesses will use the shared lexer, parser, and marshal inputs
-under `tests/fixtures/fuzz/`. Harness source is not present yet.
+The lexer, parser, and marshal replay executables read the corresponding
+shared seeds under `tests/fixtures/fuzz/`. They use bounded limits and check
+deterministic results, source identity, and canonical roundtrips where applicable.
 
-Last reviewed: 2026-09-04
+Build and run the replays with the C++ test suite from the repository root
+
+```sh
+make test-cpp
+```

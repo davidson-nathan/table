@@ -33,7 +33,7 @@ try {
 }
 ```
 
-Expected output
+Expected stdout
 
 ```text
 Ada

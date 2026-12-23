@@ -1,7 +1,17 @@
 # Go fuzz harnesses
 
-Go fuzz harnesses live under `go/tests/fuzz/`. Future Go fuzz harnesses will
-use the shared lexer, parser, and marshal inputs under `tests/fixtures/fuzz/`.
-Harness source is not present yet.
+The package provides `FuzzLexer`, `FuzzParser`, and `FuzzMarshal`. The
+committed-seed test replays the shared inputs under `tests/fixtures/fuzz/`
+with bounded options and checks determinism, identity, and roundtrips.
 
-Last reviewed: 2026-09-04
+Run the committed seeds from the repository root
+
+```sh
+go -C go test ./tests/fuzz
+```
+
+For a bounded fuzzing session, select a single target
+
+```sh
+go -C go test ./tests/fuzz -run '^$' -fuzz '^FuzzLexer$' -fuzztime 10s
+```

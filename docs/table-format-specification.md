@@ -2,12 +2,10 @@
 
 **Status:** Normative
 
-This document is the single normative authority for the initial `table` CSV and
-TSV formats and for their shared specification-fixture companions. It freezes
-the format behavior described by plan 010 and the observable AST-level `Table`
-and CST/`SourceTree` boundaries described by plan 020. The plans, API and binding
-documentation, and native implementations must not redefine a rule in this
-document.
+This document is the single normative authority for the `table` CSV and TSV
+formats and their shared specification fixtures. It defines format behavior
+and the observable boundaries of `Table` and `SourceTree`. API documentation,
+bindings, and native implementations must follow these rules.
 
 The immutable specification versions are:
 
@@ -41,9 +39,9 @@ The following terms have fixed meanings:
   character.
 * **BOM** is the three-byte UTF-8 sequence `EF BB BF`, decoded as `U+FEFF`
   when it is not the one optional leading marker.
-* **Physical line** is the source segment between two structural line endings,
-  or between a structural line ending and the end of source. A physical line
-  can contain part of a quoted field.
+* **Physical line** is the source segment between line endings or between a
+  line ending and the end of source. Line endings inside quoted fields also
+  advance the physical line number.
 * **Line ending** is `LF`, byte `0A`, or `CRLF`, bytes `0D 0A`. A bare `CR`,
   byte `0D` not immediately followed by `0A`, is never a line ending.
 * **Record** is one or more fields terminated by a structural line ending or,
@@ -726,8 +724,8 @@ Multi-diagnostic retention operations and exact `max_diagnostics` boundaries
 are native/API-only.
 
 Finite defaults are API-owned. This specification defines limit names, units,
-and accounting, while plan 020 publishes the exact finite default for every
-applicable named limit. Every public operation then supplies the
+and accounting. The [API contract](table-api.md#limits-and-defaults) publishes
+the exact finite defaults. Every public operation then supplies the
 published finite default for each applicable budget, and its API documentation
 identifies those defaults. An absent or zero API limit selects its documented
 finite default; zero is never unlimited. Explicit configured limits MUST be
@@ -855,7 +853,7 @@ Canonical bytes are not identity bytes, and identity rendering MUST NOT
 canonicalize the source. A failed parse publishes no CST/`SourceTree` and no
 partially accepted identity.
 
-## 11. Shared specification fixtures
+## 11. Conformance appendix: shared specification fixtures
 
 ### 11.1 Categories and source pairing
 
@@ -1228,7 +1226,7 @@ reader/file fault injection, output-writer failures, and unsupported
 representation cases cannot be expressed as static source fixtures. They MUST
 not be approximated by assigning an unrelated source category.
 
-## 12. Conformance and coverage matrix
+## 12. Conformance appendix: coverage matrix
 
 The matrix below maps the contract to the shared categories and to native/API
 coverage. A row marked **both modes** requires sibling CSV and TSV coverage

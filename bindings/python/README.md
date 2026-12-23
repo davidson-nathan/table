@@ -14,7 +14,7 @@ with table.Table.parse(b"name,role\nAda,engineer\n", table.Options(header=True))
     print(parsed.cell_text(0, 0))
 ```
 
-Expected output
+Expected stdout
 
 ```text
 Ada

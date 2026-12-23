@@ -109,4 +109,11 @@ mkdir -p /tmp/table-examples/go
 Each example was run once from the repository root on 2026-12-19 and its stdout
 captured verbatim. The four captures are byte-identical.
 
-Last reviewed: 2026-12-19
+Last reviewed: 2026-12-23
+
+
+## Binding examples
+
+The [binding guide](../table-bindings.md#examples) provides commands and expected
+output for [Python](python/example.py), [JavaScript](javascript/example.js), and
+[TypeScript](typescript/example.ts).

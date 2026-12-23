@@ -31,50 +31,21 @@ of the bindings. C++, Rust, and Go do not consume the C ABI.
 
 ## Installation and build
 
-Build the C ABI shared library first. The root Makefile provides the binding
-targets, and each per-language target guards its own toolchain:
+The Python binding requires a built native extension. From the repository root:
 
 ```sh
 make build-bindings-python
-make test-bindings-python
+```
+
+For a source build of the JavaScript and TypeScript binding:
+
+```sh
 make build-bindings-javascript
-make test-bindings-javascript
-make test-bindings-javascript-asan
 ```
 
-The aggregates require the complete toolchain, so a missing tool fails the
-target instead of skipping a language:
-
-```sh
-make check-binding-toolchains
-make build-bindings
-make test-bindings
-make check-bindings
-```
-
-The `@nathansan/table` npm package provides the runtime API and TypeScript
-declarations to JavaScript and TypeScript consumers. TypeScript imports the
-same package root, `@nathansan/table`, and resolves the bundled declarations.
-The first manual release, version `0.1.0`, supports Linux x64 only and declares
-`os: ["linux"]` and `cpu: ["x64"]`. Other platforms require a separately built
-native addon and `table_abi` shared library and are not part of this release.
-The native addon and the `table_abi` shared library are platform artifacts, so
-both must be built for the target platform (Linux x64 for the first release)
-before tests or packing:
-
-```sh
-npm --prefix bindings/javascript run build
-npm --prefix bindings/javascript test
-(cd bindings/javascript && npm pack)
-```
-
-`npm test` rebuilds the native artifacts and declarations, runs the JavaScript
-and TypeScript tests, and then compiles the negative type fixture, which must
-fail. `npm pack` runs `prepack`, which rebuilds the declarations and rejects the
-archive when `lib/index.js`, `lib/index.d.ts`, `lib/table_node.node`, or the
-platform's `libtable_abi` shared library is missing. Package tests resolve the
-package's own root entry, so no registry install or sibling package dependency
-is required. No binding installs a toolchain.
+The `@nathansan/table` package provides the JavaScript runtime and TypeScript
+declarations through the same package root. See the [package guide](../bindings/javascript/README.md)
+for installation and platform requirements.
 
 ## Conversion and ownership contract
 
@@ -91,10 +62,10 @@ boundary as length-aware byte sequences:
 | Python | `bytes` |
 | JavaScript / TypeScript | `Uint8Array` |
 
-Nothing is treated as a NUL-terminated string, and embedded NUL bytes survive
-round trips. There is no implicit UTF-8 decode. Text accessors (`cell_text`,
-`column_text`, `cellText`, `columnNameText`) decode explicitly and raise on
-malformed UTF-8, while malformed input stays representable as bytes.
+Byte inputs use explicit lengths and are passed to the native parser without
+implicit UTF-8 decoding. The format specification rejects invalid UTF-8 and
+forbidden controls, including NUL. Text accessors (`cell_text`, `column_text`,
+`cellText`, `columnNameText`) decode explicitly.
 
 ### 64-bit values
 
@@ -140,52 +111,37 @@ synchronous and keeps no global mutable state.
 ### Options and limits
 
 The full `TableOptions` is settable from each host language, including
-delimiter and mode selection, header handling, and ragged-row policy. All 14
-`TableLimits` fields are settable. An explicit zero keeps the ABI's zero
-semantics for that field and is distinct from leaving it at its default. Unset
+mode selection, header handling, and ragged-row policy. All 14
+`TableLimits` fields are settable. A zero limit selects the documented finite default for that field. Unset
 fields keep the ABI defaults.
 
 ## Supported platforms
 
-The Python binding supports Linux and macOS. The `@nathansan/table` npm package
-supports Linux x64 only for its first manual release (`0.1.0`), and its package
-metadata declares `os: ["linux"]` and `cpu: ["x64"]`. Other platforms require a
-separately built native addon and `table_abi` shared library and are not part of
-this release. Windows is not supported in this delivery. Node.js 18 or newer is
-required. The Node addon must be compiled against the installed Node headers
-and uses Node-API only.
-`TableReader` callback streaming is not exposed; the bindings provide buffer,
-file, and lossless entry points.
+The Python binding supports Linux and macOS. The JavaScript and TypeScript
+package supports Linux x64 with Node.js 18 or newer. The Node addon requires
+installed Node headers when building from source.
+
+The bindings provide buffer, file, and lossless entry points. They do not expose
+the `TableReader` callback API.
 
 ## Examples
 
-The runnable examples parse the shared input
+The examples use `table-csv-1.0` and parse the shared input
 [`docs/examples/input.csv`](examples/input.csv) with `header: present` and
-print the same semantic values. Run them from the repository root after the
+print selected semantic values. Run them from the repository root after the
 corresponding binding is built.
 
 ### Python
 
-```python
-import table
+[View the Python example](examples/python/example.py).
 
-options = table.Options(mode="csv", header=True)
-with table.Table.parse_file("docs/examples/input.csv", options) as parsed:
-    print("abi_version:", table.abi_version())
-    print("rows:", parsed.row_count, "columns:", parsed.column_count)
-    print("column[2]:", parsed.column_text(2))
-    print("cell[0][2]:", parsed.cell_text(0, 2))
-    print("cell[1][2]:", parsed.cell_text(1, 2) or "<empty>")
-    print("canonical:", parsed.canonical_bytes())
-```
-
-Command:
+Run from the repository root
 
 ```sh
-PYTHONPATH=bindings/python python3 example.py
+PYTHONPATH=bindings/python python3 docs/examples/python/example.py
 ```
 
-Expected stdout:
+Expected stdout
 
 ```text
 abi_version: 1.0
@@ -198,28 +154,15 @@ canonical: b'name,role,note\nAda Lovelace,engineer,"first, programmer"\nGrace Ho
 
 ### JavaScript
 
-```js
-const path = require('node:path');
-const { Table, abiVersion } = require(path.resolve('bindings/javascript/lib'));
+[View the JavaScript example](examples/javascript/example.js).
 
-const options = { mode: 'csv', header: 'present' };
-const table = Table.parseFile('docs/examples/input.csv', options);
-console.log('abi_version:', abiVersion());
-console.log('rows:', table.rowCount, 'columns:', table.columnCount);
-console.log('column[2]:', table.columnNameText(2));
-console.log('cell[0][2]:', table.cellText(0, 2));
-console.log('cell[1][2]:', table.cellText(1, 2) || '<empty>');
-console.log('canonical:', JSON.stringify(Buffer.from(table.canonicalBytes()).toString()));
-table.close();
-```
-
-Command:
+Run from the repository root
 
 ```sh
-node example.js
+node docs/examples/javascript/example.js
 ```
 
-Expected stdout:
+Expected stdout
 
 ```text
 abi_version: 1.0
@@ -238,59 +181,38 @@ range-checked `number` values.
 
 This example imports the shared package root:
 
-```ts
-import { Table, abiVersion } from '@nathansan/table';
+[View the TypeScript example](examples/typescript/example.ts).
 
-const options = { mode: 'csv' as const, header: 'present' as const };
-const table = Table.parseFile('docs/examples/input.csv', options);
-console.log('abi_version:', abiVersion());
-console.log('rows:', table.rowCount, 'columns:', table.columnCount);
-console.log('column[2]:', table.columnNameText(2));
-console.log('cell[0][2]:', table.cellText(0, 2));
-console.log('canonical:', table.canonicalBytes());
-table.close();
-```
-
-Command, run from the repository root after saving the example as
-`/tmp/opencode/ts-example/example.ts`:
+Run from the repository root after building the binding. The temporary
+directory provides package resolution for the standalone TypeScript example.
+This command requires Node.js and the TypeScript compiler (`tsc`).
 
 ```sh
-mkdir -p /tmp/opencode/ts-example/node_modules/@nathansan
-ln -sfn "$PWD/bindings/javascript" /tmp/opencode/ts-example/node_modules/@nathansan/table
+example_dir=$(mktemp -d)
+mkdir -p "$example_dir/node_modules/@nathansan"
+ln -s "$PWD/bindings/javascript" "$example_dir/node_modules/@nathansan/table"
+cp docs/examples/typescript/example.ts "$example_dir/example.ts"
 tsc --target ES2022 --module Node16 --moduleResolution Node16 --strict \
-  --skipLibCheck --outDir /tmp/opencode/ts-example/dist \
-  /tmp/opencode/ts-example/example.ts
-node /tmp/opencode/ts-example/dist/example.js
+  --skipLibCheck --outDir "$example_dir/dist" "$example_dir/example.ts"
+node "$example_dir/dist/example.js"
 ```
 
-Expected stdout:
+Expected stdout
 
 ```text
 abi_version: 1.0
 rows: 2n columns: 3n
 column[2]: note
 cell[0][2]: first, programmer
-canonical: Uint8Array(79) [
-  110,  97, 109, 101,  44, 114, 111, 108, 101,  44, 110, 111,
-  116, 101,  10,  65, 100,  97,  32,  76, 111, 118, 101, 108,
-   97,  99, 101,  44, 101, 110, 103, 105, 110, 101, 101, 114,
-   44,  34, 102, 105, 114, 115, 116,  44,  32, 112, 114, 111,
-  103, 114,  97, 109, 109, 101, 114,  34,  10,  71, 114,  97,
-   99, 101,  32,  72, 111, 112, 112, 101, 114,  44,  97, 100,
-  109, 105, 114,  97, 108,  44,  10
-]
+cell[1][2]: <empty>
+canonical: "name,role,note\nAda Lovelace,engineer,\"first, programmer\"\nGrace Hopper,admiral,\n"
 ```
-
-`canonicalBytes()` returns a `Uint8Array`, so the last line prints byte values.
-Decode it with `Buffer.from(table.canonicalBytes()).toString()` or
-`new TextDecoder().decode(table.canonicalBytes())` for text.
 
 ## Specification parity
 
-Each binding runs the shared cases under
-`tests/fixtures/spec/{csv,tsv}/{valid,invalid,canonical,limits}` through
-`make test-bindings-spec`. Fixtures are read at test time and are never copied
-into a package. Expected companion files come from the specification, not from
+Run `make test-bindings-spec` from the repository root to check the shared cases
+under `tests/fixtures/spec/{csv,tsv}/{valid,invalid,canonical,limits}`. Fixtures
+are read at test time and are never copied into a package. Expected companion files come from the specification, not from
 any binding.
 
 ## Further reading
@@ -303,4 +225,4 @@ any binding.
 - [`docs/table-api.md`](table-api.md): AST-level `Table` and CST `SourceTree`
   contract.
 
-Last reviewed: 2026-12-19
+Last reviewed: 2026-12-23
