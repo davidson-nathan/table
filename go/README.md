@@ -1,23 +1,40 @@
 # table for Go
 
-A Go module for parsing and encoding CSV and TSV. It provides semantic tables,
-source-preserving trees, structured errors, and resource limits.
+Parse and encode CSV and TSV with the independent Go implementation.
 
-## Build
+## Quick start
 
-The module requires Go 1.22 or newer. Run the following from the repository root.
+The Go module is in `go/` and requires Go 1.22 or newer. For a local example,
+save this as `example.go` and run `go run /path/to/example.go` from that directory.
 
-```sh
-go -C go build ./...
+```go
+package main
+
+import (
+    "fmt"
+    "log"
+    "table"
+)
+
+func main() {
+    options := table.DefaultOptions()
+    options.Mode = table.ModeCsv
+    options.Header = table.HeaderPresent
+
+    parsed, err := table.Parse([]byte("name,role\nAda,engineer\n"), options)
+    if err != nil {
+        log.Fatal(err)
+    }
+    if name, ok := parsed.Cell(0, 0); ok {
+        fmt.Println(name)
+    }
+}
 ```
 
-## Usage
+## Common operations
 
-The `table` package provides `Parse`, `ParseReader`, and `ParseFile` for
-semantic tables. Use `ParseLossless`, `ParseReaderLossless`, or
-`ParseFileLossless` to retain the original source bytes and access source spans.
+- Use `ParseFile` or `ParseReader` for files or streams.
+- Use `CanonicalBytes` to encode a table.
+- Use the `ParseLossless` family to retain source bytes and spans.
 
-See the [Go example](../docs/examples/go/example.go) and its
-[build instructions](../docs/examples/README.md). The
-[format specification](../docs/table-format-specification.md) defines the
-accepted syntax and canonical output.
+See the [Go API reference](API.md) and [runnable examples](../docs/examples/README.md).

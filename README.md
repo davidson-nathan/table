@@ -1,120 +1,60 @@
 # table
 
-A specification-driven library for parsing and encoding CSV and TSV. Independent
-implementations are available in C, C++, Rust, and Go, with Python and
-JavaScript/TypeScript bindings to the C ABI.
+Parse and write CSV and TSV with a consistent API across languages.
 
-## Features
-
-- Parse CSV and TSV from bytes, readers, or files through the native APIs.
-- Access headers and string cells through a semantic table.
-- Preserve original source bytes and inspect source spans with a source tree.
-- Produce canonical output with explicit header and ragged-row policies.
-- Handle structured diagnostics and configure resource limits.
-
-The format follows `table-csv-1.0` and `table-tsv-1.0`. The
-[format specification](docs/table-format-specification.md) defines the grammar
-and behavior. Cell values are strings and type conversion is left to the caller.
+Use `table` to read rows and columns, validate input, or preserve the original
+source for inspection. Cell values remain strings so you can choose how to
+convert them.
 
 ## Quick start
 
-The following Go example parses a CSV with a header. It uses `table-csv-1.0`.
-Save it as a Go file and run it from the `go/` module directory with
-`go run /path/to/example.go`.
+Install the JavaScript/TypeScript package on Linux x64 with Node.js 18 or newer.
 
-```go
-package main
+```sh
+npm install @nathansan/table
+```
 
-import (
-    "fmt"
-    "log"
-    "table"
-)
+```js
+const { Table } = require('@nathansan/table');
 
-func main() {
-    opts := table.DefaultOptions()
-    opts.Mode = table.ModeCsv
-    opts.Header = table.HeaderPresent
+const table = Table.parse(Buffer.from('name,role\nAda,engineer\n'), {
+  mode: 'csv',
+  header: 'present',
+});
 
-    t, err := table.Parse([]byte("name,role\nAda,engineer\n"), opts)
-    if err != nil {
-        log.Fatal(err)
-    }
-
-    name, _ := t.Cell(0, 0)
-    role, _ := t.Cell(0, 1)
-    fmt.Printf("%s: %s\n", name, role)
+try {
+  console.log(table.cellText(0, 0)); // Ada
+} finally {
+  table.close();
 }
 ```
 
-Expected stdout
+## Choose your language
 
-```text
-Ada: engineer
-```
+| Language | Getting started |
+| --- | --- |
+| C | [C guide](c/README.md) |
+| C++ | [C++ guide](cpp/README.md) |
+| Rust | [Rust guide](rust/README.md) |
+| Go | [Go guide](go/README.md) |
+| Python | [Python guide](bindings/python/README.md) |
+| JavaScript / TypeScript | [Package guide](bindings/javascript/README.md) |
 
-See the [examples](docs/examples/README.md) for runnable C, C++, Rust, and Go
-programs and their expected output.
+## Command line
 
-## Command-line tool
-
-The repository also builds a `table` command that queries CSV and TSV
-documents with a jq-like query language and writes JSON, CSV, or TSV. Build it
-from the repository root with `make build-cli`; the binary is written to
-`build/bin/table`.
+Query CSV or TSV and output JSON, CSV, or TSV.
 
 ```sh
+make build-cli
 printf 'name,age\nAlice,30\nBob,20\n' | build/bin/table --mode csv --compact '.[] | select(.age == "30")'
 ```
 
-Expected stdout
+The command prints `{"name":"Alice","age":"30"}`.
+See the [CLI guide](docs/table-cli.md) for options and query examples.
 
-```text
-{"name":"Alice","age":"30"}
-```
+## Learn more
 
-See the [command reference](docs/table-cli.md) for options, format modes,
-output, limits, and exit statuses, and the
-[query language reference](docs/table-cli-query.md) for the supported grammar
-and builtins.
-
-## Getting started
-
-Build the native libraries from the repository root with the tools for your
-chosen language.
-
-| Language | Requirements | Build command |
-| --- | --- | --- |
-| C | C11, CMake 3.16 or newer | `make build-c` |
-| C++ | C++17, CMake 3.16 or newer | `make build-cpp` |
-| Rust | Rust with Cargo, edition 2021 | `make build-rust` |
-| Go | Go 1.22 or newer | `make build-go` |
-
-The Go module lives in `go/`. C and C++ headers are in their respective
-`include/` directories. The Rust crate is in `rust/`.
-
-For prebuilt C and C++ libraries, run the [installer](scripts/install.sh) from
-the repository with `sh scripts/install.sh --version v0.2.0 --prefix "$HOME/.local"`.
-Omit `--version` to select the latest release. The installer verifies the
-archive against `SHA256SUMS` and copies libraries into the prefix's `lib/`
-directory. Headers are available in `c/include/` and `cpp/include/`.
-
-Python and JavaScript/TypeScript bindings use the [C ABI](c/include/table_abi.h).
-See the [Python binding](bindings/python/README.md) and
-[JavaScript/TypeScript binding](bindings/javascript/README.md) guides for
-build requirements and API details.
-
-## Documentation
-
-Start with the [documentation index](docs/README.md) for examples and reference material.
-
-- [Format specification](docs/table-format-specification.md)
-- [API contract](docs/table-api.md)
-- [Binding guide](docs/table-bindings.md)
-- [Command-line tool](docs/table-cli.md)
-- [Query language](docs/table-cli-query.md)
-- [Changelog](CHANGELOG.md)
-
-## License
-
-Licensed under the [Apache License 2.0](LICENSE).
+- [Runnable examples](docs/examples/README.md)
+- [API reference](docs/table-api.md)
+- [CSV and TSV format specification](docs/table-format-specification.md)
+- [Documentation index](docs/README.md)

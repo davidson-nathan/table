@@ -1,7 +1,7 @@
 # @nathansan/table
 
-Parse and encode CSV and TSV in JavaScript or TypeScript with the same API.
-The package uses the table C ABI and includes TypeScript declarations.
+Parse and encode CSV and TSV in JavaScript or TypeScript. The package
+includes TypeScript declarations.
 
 ## Requirements
 
@@ -59,9 +59,15 @@ view becomes unusable when the tree is closed.
 
 ## Building from source
 
-From the repository root, run `make build-bindings-javascript` to build the
-native addon and TypeScript output. This requires CMake, a C compiler, Node.js
-headers, and `tsc` on your PATH.
+For a local build, run the following from the repository root. You need
+CMake, a C compiler, Node.js headers, and `tsc` on your PATH.
+
+```sh
+make build-bindings-javascript
+```
+
+Import the local package from `bindings/javascript` after building. See the
+[binding reference](../../docs/table-bindings.md) for options and errors.
 
 ## License
 

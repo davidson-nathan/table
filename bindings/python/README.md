@@ -1,7 +1,6 @@
 # table for Python
 
-A CPython binding for parsing and encoding CSV and TSV through the table C ABI.
-It exposes semantic tables and source-preserving trees.
+Parse and encode CSV and TSV from CPython using the table C library.
 
 ## Quick start
 
@@ -40,7 +39,16 @@ From the repository root, build the C library first, then the Python extension.
 
 ```sh
 make build-c
+make build-c
 make build-bindings-python
 ```
 
 Building requires CPython development headers, a C compiler, and CMake.
+
+Use the binding from the repository with the following environment setting.
+
+```sh
+export PYTHONPATH="$PWD/bindings/python${PYTHONPATH:+:$PYTHONPATH}"
+```
+
+See the [binding reference](../../docs/table-bindings.md) for options and errors.

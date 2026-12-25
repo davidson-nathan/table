@@ -1,17 +1,19 @@
-# table documentation
+# Documentation
 
-## Getting started
+## Get started
 
-- [Project overview and quick start](../README.md)
-- [Runnable native examples](examples/README.md)
-- [Python binding guide](../bindings/python/README.md)
-- [JavaScript and TypeScript binding guide](../bindings/javascript/README.md)
-- [Command-line tool](table-cli.md)
+- [Project overview](../README.md)
+- [Language guides](../README.md#choose-your-language)
+- [Runnable examples](examples/README.md)
+- [Command-line guide](table-cli.md)
+
+## Use the library
+
+- [API reference](table-api.md) covers tables, errors, limits, and ownership.
+- [Binding guide](table-bindings.md) covers Python and JavaScript/TypeScript conversions and lifecycle.
+- [Go API reference](../go/API.md) documents the Go package.
 
 ## Reference
 
-- [Format specification](table-format-specification.md), the authority for CSV and TSV behavior
-- [API contract](table-api.md), covering ownership, limits, errors, and the C ABI
-- [Binding guide](table-bindings.md), covering host conversions and examples
-- [Go API reference](../go/API.md)
-- [Query language](table-cli-query.md), covering syntax, evaluation, and builtins
+- [Format specification](table-format-specification.md) defines CSV and TSV syntax and behavior.
+- [Query language](table-cli-query.md) explains CLI expressions and builtins.

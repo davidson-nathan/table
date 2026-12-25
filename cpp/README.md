@@ -1,26 +1,43 @@
 # table for C++
 
-A C++17 library for parsing and encoding CSV and TSV. It provides semantic
-tables, source-preserving trees, structured diagnostics, and resource limits.
+Parse and encode CSV and TSV with the independent C++17 implementation.
 
-## Build
+## Quick start
 
-With a C++17 compiler and CMake 3.16 or newer, run the following from the repository root.
+Build from the repository root with CMake 3.16 or newer and a C++17 compiler.
 
 ```sh
 make build-cpp
 ```
 
-The public header is [table/table.hpp](include/table/table.hpp). Link against
-the `table_cpp` CMake target when building from source.
+Include `table/table.hpp` from `cpp/include/` and link the `table_cpp` library.
 
-## Usage
+```cpp
+#include <iostream>
+#include <table/table.hpp>
 
-The `table` namespace provides `Parse`, `ParseReader`, and `ParseFile` for
-semantic tables, along with lossless parsing variants for source trees.
-Results carry either a value or a structured error.
+int main() {
+    table::Options options;
+    options.mode = table::Mode::Csv;
+    options.header = table::HeaderMode::Present;
 
-See the [C++ example](../docs/examples/cpp/example.cpp) and its
-[build instructions](../docs/examples/README.md). The
-[format specification](../docs/table-format-specification.md) defines the
-accepted syntax and canonical output.
+    auto parsed = table::Parse("name,role\nAda,engineer\n", options);
+    if (!parsed) {
+        std::cerr << table::category_name(parsed.error().category) << '\n';
+        return 1;
+    }
+    auto cell = parsed.value()->cell(0, 0);
+    if (cell && cell.value() && cell.value()->has_value()) {
+        std::cout << cell.value()->value() << '\n';
+    }
+}
+```
+
+## Common operations
+
+- Use `ParseFile` or `ParseReader` for files or streams.
+- Use `canonical_bytes` to encode a table.
+- Use the lossless parsing variants to retain source bytes and spans.
+
+See the [API reference](../docs/table-api.md) and
+[runnable examples](../docs/examples/README.md).

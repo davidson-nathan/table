@@ -1,11 +1,9 @@
 # Language bindings
 
-Python and JavaScript/TypeScript bindings expose the table C ABI to their
-respective runtimes.
+Use the C library from Python or JavaScript/TypeScript.
 
-- [Python](python/README.md)
-- [JavaScript and TypeScript](javascript/README.md)
+- [Python guide](python/README.md)
+- [JavaScript and TypeScript guide](javascript/README.md)
 
-The [binding contract](../docs/table-bindings.md) describes ownership, errors,
-and option handling. The [C ABI header](../c/include/table_abi.h) defines the
-native interface.
+For conversion rules, errors, and resource ownership, see the
+[binding reference](../docs/table-bindings.md).
