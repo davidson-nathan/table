@@ -3,8 +3,8 @@
 **Status:** Normative
 
 This document is the single normative authority for the `table` CSV and TSV
-formats and their shared specification fixtures. It defines format behavior
-and the observable boundaries of `Table` and `SourceTree`. API documentation,
+formats. It defines format behavior and the observable boundaries of
+`Table` and `SourceTree`. API documentation,
 bindings, and native implementations must follow these rules.
 
 The immutable specification versions are:
@@ -16,8 +16,20 @@ The immutable specification versions are:
 
 An incompatible change requires a new mode specification version. A new
 delimiter, extension, or dialect cannot silently change either immutable
-version. All grammar and fixture notation below is non-runnable notation, not
-an executable example.
+version. Grammar notation in this document is non-runnable.
+
+## Contents
+
+- [1. Normative language and terminology](#1-normative-language-and-terminology)
+- [2. Mode registry and selection](#2-mode-registry-and-selection)
+- [3. Source decoding and character policy](#3-source-decoding-and-character-policy)
+- [4. Grammar](#4-grammar)
+- [5. Deterministic byte and state transitions](#5-deterministic-byte-and-state-transitions)
+- [6. AST-level semantic table](#6-ast-level-semantic-table)
+- [7. Diagnostics](#7-diagnostics)
+- [8. Finite limits](#8-finite-limits)
+- [9. Canonical encoding](#9-canonical-encoding)
+- [10. CST, lossless parsing, and identity](#10-cst-lossless-parsing-and-identity)
 
 ## 1. Normative language and terminology
 
@@ -398,8 +410,7 @@ For a fixed source, options, and finite limits, the first applicable outcome is
 deterministic. Precedence is:
 
 1. API argument, mode, filename-extension, and representation validation
-   occurs before source parsing. Companion-file syntax is validated before a
-   fixture case is executed.
+   occurs before source parsing.
 2. A reader or file operation failure is reported as `io-failure`. A source
    byte that would exceed `max_input_bytes` is not consumed. The input limit is
    checked before byte decoding.
@@ -602,10 +613,8 @@ The source parser uses the categories as follows:
 
 `invalid-mode` is for mode selection, filename-extension resolution, or a
 concrete canonical target mismatch. An API reports an invalid mode/value
-combination with this category; a malformed shared companion is instead a
-hard fixture-suite failure. `unexpected-token` is reserved for an
-unexpected token in an API or companion representation whose own grammar is
-being parsed. It is not a catch-all source syntax category. In particular,
+combination with this category. `unexpected-token` is reserved for an
+unexpected token in an API representation whose own grammar is being parsed. It is not a catch-all source syntax category. In particular,
 malformed quotes, controls, records, headers, and row widths use the specific
 categories above.
 
@@ -617,8 +626,7 @@ representation that the operation does not support, such as an unsupported
 host or AST/CST representation. `invalid-mode`, `unexpected-token`,
 `io-failure`, `output-failure`, and `unsupported-representation` are API or
 companion-layer categories for the shared static source suite: static `.csv`
-and `.tsv` source bytes cannot directly trigger them. Native and API tests
-MUST cover those cases without assigning them to a source parser error.
+and `.tsv` source bytes cannot directly trigger them.
 
 ### 7.2 Source positions
 
@@ -714,14 +722,10 @@ logical entries needed to provide the CST/`SourceTree` contract before retaining
 each such entry. AST-only parsing need not retain CST metadata that it
 does not expose.
 
-`max_syntax_metadata_units` remains the stable public and fixture key. Its
-charge is CST metadata, even though the historical key uses the word
-`syntax`; it is not an AST-level cell or string budget.
+`max_syntax_metadata_units` counts CST metadata and does not count AST-level
+cells or strings.
 
-The initial source parser is fail-fast and retains at most one diagnostic, so
-a positive shared source fixture cannot exceed `max_diagnostics`.
-Multi-diagnostic retention operations and exact `max_diagnostics` boundaries
-are native/API-only.
+Source parsing stops at the first error and retains at most one diagnostic.
 
 Finite defaults are API-owned. This specification defines limit names, units,
 and accounting. The [API contract](table-api.md#limits-and-defaults) publishes
@@ -847,421 +851,5 @@ LF spelling, a missing final newline, quote choices, multiline quoted-field
 spelling, and source fields discarded by `RaggedTruncate`. A caller's later
 mutation of input storage MUST NOT change retained identity bytes.
 
-There is no identity sidecar. The source `.csv` or `.tsv` file itself is the
-only identity value. An `.identity` companion is neither required nor accepted.
-Canonical bytes are not identity bytes, and identity rendering MUST NOT
-canonicalize the source. A failed parse publishes no CST/`SourceTree` and no
+Identity rendering MUST preserve the source bytes without canonicalizing them. A failed parse publishes no CST/`SourceTree` and no
 partially accepted identity.
-
-## 11. Conformance appendix: shared specification fixtures
-
-### 11.1 Categories and source pairing
-
-The shared fixture root has exactly these direct mode directories. Each mode
-directory has exactly the four category directories shown:
-
-```text
-tests/fixtures/spec/
-├── csv/
-│   ├── valid/
-│   ├── invalid/
-│   ├── canonical/
-│   └── limits/
-└── tsv/
-    ├── valid/
-    ├── invalid/
-    ├── canonical/
-    └── limits/
-```
-
-The only valid mode directory names are `csv` and `tsv`, and the only valid
-category directory names below either mode directory are `valid`, `invalid`,
-`canonical`, and `limits`. A native runner MUST reject an extra, missing, or
-misnamed mode or category directory, rather than treating it as an empty or
-unknown fixture set.
-
-Each case has exactly one direct source file named `<stem>.csv` in
-`<mode>/<category>/` when `<mode>` is `csv`, or `<stem>.tsv` when `<mode>` is
-`tsv`. The suffix is lowercase and is part of the fixture naming contract. The
-source extension MUST match the containing mode directory. The source
-extension identifies the source bytes and discovery directory, not necessarily
-the effective parse mode. The old trailing `-csv` or `-tsv` fixture-name marker
-is not part of the new stem. The stem is the basename without the final
-extension and MUST be nonempty. A stem is unique within one mode/category
-directory.
-
-Companions use the same stem and mode/category directory:
-
-```text
-<mode>/<category>/<stem>.csv  # or .tsv, matching <mode>
-<mode>/<category>/<stem>.options
-<mode>/<category>/<stem>.expected.values
-<mode>/<category>/<stem>.expected.error
-<mode>/<category>/<stem>.expected.output
-<mode>/<category>/<stem>.limits
-```
-
-There is no global manifest. A native runner MUST inspect the direct entries in
-each `csv/<category>/` and `tsv/<category>/`, collect only sources whose
-extensions match their mode directory, derive companions from each source
-stem, and sort relative source paths such as
-`csv/valid/<stem>.csv` and `tsv/valid/<stem>.tsv` by bytewise order. Sorting is
-not locale order, filesystem enumeration order, case-folded order, or hash
-order. Nested directories are not fixture cases in this contract. A source
-extension mismatch is a hard fixture-suite failure.
-
-The following are hard fixture-suite failures, not silently skipped cases:
-
-* an extra, missing, or misnamed mode or category directory;
-* a source whose extension does not match its containing mode directory;
-* a missing required companion;
-* an orphan companion with no source of the same stem;
-* an unrecognized companion suffix or an inapplicable companion in a category;
-* a duplicate source or duplicate stem;
-* an invalid source extension or empty stem;
-* a duplicate, unknown, or missing key in a structured companion;
-* a source that is discovered but not executed exactly once.
-
-The exact companion set is category-specific for both `csv/<category>/` and
-`tsv/<category>/`:
-
-| Category directory | Required companions | Inapplicable companions |
-|---|---|---|
-| `<mode>/valid/` | `.options`, `.expected.values`, `.expected.output` | `.expected.error`, `.limits` |
-| `<mode>/invalid/` | `.options`, `.expected.error` | `.expected.values`, `.expected.output`, `.limits` |
-| `<mode>/canonical/` | `.options`, `.expected.values`, `.expected.output` | `.expected.error`, `.limits` |
-| `<mode>/limits/` | `.options`, `.limits`, `.expected.error` | `.expected.values`, `.expected.output` |
-
-An inapplicable companion is an unrecognized case companion and is a hard
-fixture-suite failure.
-
-### 11.2 Companion byte rules
-
-The `.options`, `.expected.values`, `.expected.error`, and `.limits` companions are exact
-structured text files. Each MUST:
-
-* be valid UTF-8 scalar bytes;
-* contain no leading BOM;
-* contain no `CR` byte anywhere;
-* use LF, byte `0A`, as the only line ending;
-* end with exactly one final LF;
-* contain no comments and no blank lines; and
-* contain no leading or trailing whitespace on a key/value or semantic record
-  outside the JSON payload rules below.
-
-The source `.csv` and `.tsv` files are raw identity bytes and are not subject
-to these companion text rules. The `.expected.output` companion is also compared as raw
-canonical bytes, not decoded as a display string. A nonempty `.expected.output` MUST
-have the canonical no-BOM, LF, and final-LF properties; the empty canonical
-output is the zero-byte file.
-
-### 11.3 `.options`
-
-Every case in a `<mode>/<category>/` directory requires one `.options` companion. It consists of exactly four
-lines in this order, each appearing exactly once, with no extra keys:
-
-```text
-input=bytes|reader|file
-mode=csv|tsv|auto
-header=present|absent
-ragged=error|pad-empty|truncate
-```
-
-The vertical bars in the notation mean one selected value, not literal bar
-bytes. Keys and values are lowercase ASCII and have no surrounding spaces.
-`input`, `mode`, `header`, and `ragged` are the complete required key set.
-
-`mode=auto` is valid only with `input=file`. Byte and reader fixture cases MUST
-use a concrete mode matching the source extension and containing mode
-directory. For `input=file`, an explicit concrete mode wins over the filename
-extension, so a concrete file mode MAY intentionally override that extension
-and the runner MUST preserve and execute the override. A file case using
-`auto` resolves only `.csv` or `.tsv` and MUST agree with that extension. The
-runner rejects a source-extension/mode-directory mismatch, but it MUST NOT
-reject a valid explicit concrete file-mode override. An invalid combination is
-a hard fixture or API option failure, not an inferred mode.
-
-### 11.4 `.expected.values`
-
-`<mode>/valid/` and `<mode>/canonical/` cases require `.expected.values`. It is the expected
-AST-level values companion, containing a sequence of
-exactly one record for each path in this order:
-
-1. `/mode`;
-2. `/header_present`;
-3. `/columns`;
-4. `/rows/0`, `/rows/1`, through `/rows/N` in data-row order, with no row
-   records when there are no rows; and
-5. `/ragged`.
-
-Every line has exactly this shape:
-
-```text
-kind<TAB>path<TAB>JSON-payload
-```
-
-`kind` is exactly `table`. `<TAB>` is one raw horizontal-tab byte. The path
-grammar is fixed:
-
-```text
-/mode
-/header_present
-/columns
-/rows/N       where N is a canonical nonnegative decimal index
-/ragged
-```
-
-`N` has no leading zero except the single digit `0`, and row paths are
-contiguous. There are no escaped path characters and no additional paths.
-
-The JSON payloads have these exact decoded shapes:
-
-| Path | JSON value |
-|---|---|
-| `/mode` | The string `"csv"` or `"tsv"`, equal to the effective mode |
-| `/header_present` | JSON `true` or `false`, equal to the effective header state |
-| `/columns` | An array of strings. It is the header-name list, or `[]` in header-absent mode |
-| `/rows/N` | An array of strings for data row `N`, in column order |
-| `/ragged` | An object with exactly `policy`, `synthesized`, and `discarded` |
-
-The `/ragged` object uses the exact member order and shapes below:
-
-```text
-{"policy":"error|pad-empty|truncate","synthesized":[],"discarded":[]}
-```
-
-The displayed alternatives are notation for one selected policy. The
-`synthesized` array contains objects in source encounter order, each with
-members in order `row`, `column`, and no other member. A `discarded` array
-contains objects in source encounter order, each with members in order `row`,
-`column`, `source_field`, and no other member. Every coordinate is a JSON
-nonnegative integer with no leading zero. The arrays are empty when no event of
-that kind occurred.
-
-The `.expected.values` companion uses compact JSON payloads with no leading or
-trailing whitespace. JSON object member order is fixed wherever an object is
-specified above. JSON object keys MUST be unique after JSON string decoding;
-duplicate keys are a hard companion failure even when a general JSON parser
-would keep the last value. Missing or unknown keys are failures for the exact
-object shapes above. JSON `null`, numbers outside the coordinate positions,
-NaN, infinity, and arbitrary JSON objects or arrays in a scalar position are
-not valid payloads.
-
-JSON strings are delimited by `U+0022`. An unescaped string character MUST be a
-valid Unicode scalar other than quote, backslash, and C0. The accepted escapes
-are `\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t`, and `\u` followed by
-four hexadecimal digits. A `\u` escape for a surrogate is valid only as a
-high-surrogate followed immediately by a low-surrogate escape in the same
-string, which together decode to one scalar. An isolated surrogate escape is
-invalid. Literal and escaped spellings compare after JSON decoding, with no
-Unicode normalization. C0 values, including LF and horizontal tab, use JSON
-escapes rather than raw control bytes. A JSON payload cannot contain a raw LF,
-CR, or separator tab.
-
-JSON decoding is followed by semantic-table validation. Every string in
-`/columns` or `/rows/N` MUST be a valid semantic table string for the selected
-effective mode. After JSON decoding, it MUST contain no C0 scalar other than
-`U+000A` `LF`; `U+0009` horizontal tab is an additional permitted scalar in
-TSV and is forbidden in CSV. It MUST contain neither `U+007F` `DEL` nor
-`U+000D` `CR`. C1 scalars in `U+0080..U+009F` are permitted in both modes and
-MUST NOT be rejected merely because they are C1. An `LF` in a semantic string
-MUST be JSON-escaped, using `\n`, `\u000A`, or another spelling permitted by
-the JSON rules above. A TSV horizontal tab may use `\t`, `\u0009`, or another
-permitted JSON spelling. The JSON `\r` escape remains syntactically valid JSON,
-but its decoded `CR` makes the semantic payload invalid, as do the other
-decoded forbidden controls.
-
-The companion parser MUST reject a syntactically valid JSON payload whose
-decoded strings cannot be produced by a valid source or canonical field in
-the selected mode. It MUST also apply the semantic constraints in section 6,
-including effective mode agreement, nonempty unique header names, effective
-row widths, and the exact ragged metadata. JSON escaping does not make an
-otherwise invalid table string representable.
-
-### 11.5 `.expected.error`
-
-`<mode>/invalid/` cases require exactly one `.expected.error` companion. A `<mode>/limits/` case also
-requires exactly one `.expected.error` companion. The expected diagnostic companion contains one or more
-key/value lines and no prose message:
-
-```text
-key=value
-```
-
-The first line MUST be exactly one `category=<source-category>` assignment.
-For a shared static source fixture, `<source-category>` MUST be exactly one of:
-
-```text
-invalid-utf8
-invalid-quote
-unterminated-quoted-field
-invalid-control
-invalid-record
-invalid-header
-duplicate-column
-invalid-row-width
-resource-limit
-```
-
-The API- and companion-layer categories `invalid-mode`, `unexpected-token`,
-`io-failure`, `output-failure`, and `unsupported-representation` are not legal
-expected categories in a shared source `.expected.error` file. Native/API tests MUST
-cover them, including companion-parser failures, outside the shared static
-source fixture contract. Keys MUST NOT repeat. The allowed keys for a shared
-source `.expected.error` are:
-
-```text
-category
-byte_offset
-byte_length
-line
-column
-record
-field
-limit
-expected_width
-actual_width
-first_byte_offset
-first_byte_length
-first_line
-first_column
-expected
-actual
-```
-
-The source position group `byte_offset`, `byte_length`, `line`, and `column`
-is REQUIRED for `invalid-utf8`, `invalid-quote`,
-`unterminated-quoted-field`, `invalid-control`, `invalid-record`,
-`invalid-header`, `duplicate-column`, and `invalid-row-width`. For a
-`resource-limit` source error, the group is optional when the limit has a
-source position and MUST be absent when the limit has none. The shared
-`.expected.error` companion pins the choice: a case either includes the complete group
-or omits it entirely. If one member is present, all four MUST be
-present and occur in that order. `record` MAY follow the position group, and
-`field` MAY follow `record`; neither index may appear without the complete
-position group, and `field` without `record` is invalid. All are decimal ASCII
-integers. Byte offsets, byte lengths, record indexes, and field indexes are
-zero-based where zero is permitted. Line and scalar-column values are
-one-based. The conventions are those in section 7.2.
-
-Category details are optional unless required by the category:
-
-* `resource-limit` requires `limit=<one exact limit name>`.
-* `invalid-row-width` requires `expected_width` and `actual_width`, in that
-  order, as nonnegative decimal integers, and requires the complete source
-  position group and `record`. When `actual_width` is greater than
-  `expected_width`, it also requires `field=<expected_width>` for the first
-  extra source field. When `actual_width` is less than `expected_width`,
-  `field` MUST be omitted.
-* A source `duplicate-column` requires the complete main position group for
-  the second occurrence, its `record=0` and `field` index, and the complete
-  first-occurrence span group `first_byte_offset`, `first_byte_length`,
-  `first_line`, `first_column`, in that order.
-* A source `invalid-header` requires the complete main position group,
-  `record=0`, and the offending `field` index.
-* `expected` and `actual`, when present, MUST occur together and each is one of
-  the exact short stable source-token names `delimiter`, `double-quote`, `LF`,
-  `CRLF`, `EOF`, `field`, `record`, `valid-utf8-scalar`, or `data`.
-
-A detail key that is not applicable to the category is invalid. The
-`expected` and `actual` pair is for source-token details. The `limit`, width,
-and first-occurrence details are restricted to the categories specified above.
-
-No `message` key is allowed. The category, positions, indexes, and listed
-details are the stable expectation; human-readable diagnostic text is not.
-The lines MUST occur in this order: category, complete source position group
-when required or present, record and field if present, then category details
-in the order listed above. An `.expected.error` file represents exactly one expected
-outcome.
-
-### 11.6 `.limits`
-
-Every `<mode>/limits/` case requires exactly one `.limits` companion. It contains one
-comment-free assignment and a final LF:
-
-```text
-limit-name=positive-finite-decimal
-```
-
-`limit-name` MUST be exactly one of the fourteen names in section 8. The value
-MUST be a positive finite base-10 integer with no sign, decimal point,
-exponent, or leading zero. The initial shared contract uses exactly one
-assignment per `.limits` file so that one budget is attributable to one case.
-Multiple-budget boundary tests are native/API tests, not a second shared
-`.limits` grammar.
-
-A `<mode>/limits/` case is an over-limit rejection and requires `.options`,
-`.limits`, and `.expected.error`, with no `.expected.values` or `.expected.output` requirement. Its
-`.expected.error` MUST have `category=resource-limit` and a matching `limit=` detail.
-Exact-boundary success belongs in `<mode>/valid/` or `<mode>/canonical/` with the ordinary
-`.expected.values` and, where encoding is tested, `.expected.output` companions. A native
-runner MAY additionally test an exact boundary locally, but it MUST NOT
-replace the required over-limit `.expected.error` for a shared limits case. In
-particular, an exact-boundary success at a non-default configured limit is
-native/API-only: `<mode>/limits/` requires `.expected.error`, while `<mode>/valid/` and `<mode>/canonical/`
-reject `.limits` as an inapplicable companion. Shared valid or canonical cases
-may exercise the published defaults incidentally, but they cannot request a
-non-default limit override.
-
-The operation that charges the named limit is selected by the limit name
-itself; no operation or filename key is added to `.options`. A
-`max_retained_source_bytes` or `max_syntax_metadata_units` case executes a
-lossless parse. A `max_canonical_output_bytes` case parses successfully and
-then executes canonical encoding. Every other named limit executes the source
-parse. The runner MUST execute the operation charging the named limit, so the
-case fails with `resource-limit` for that limit.
-
-### 11.7 `.expected.output`
-
-`<mode>/valid/` and `<mode>/canonical/` cases require `.expected.output`. It contains the exact
-raw canonical bytes, including every delimiter, quote, embedded LF, and
-final byte. It is not a hex dump, display rendering, or line-ending-tolerant
-text comparison. A zero-byte `.expected.output` is valid only for the empty AST-level
-table. A nonempty `.expected.output` follows all canonical rules in section 9.
-
-Operation-specific lossless and canonical API behavior is tested by native/API
-tests in addition to the source fixture assertions. The shared source naming
-contract has only `.csv` and `.tsv` sources, so unknown-extension cases,
-reader/file fault injection, output-writer failures, and unsupported
-representation cases cannot be expressed as static source fixtures. They MUST
-not be approximated by assigning an unrelated source category.
-
-## 12. Conformance appendix: coverage matrix
-
-The matrix below maps the contract to the shared categories and to native/API
-coverage. A row marked **both modes** requires sibling CSV and TSV coverage
-where the behavior is applicable.
-
-| Requirement | Shared category or companion | Additional native/API coverage | Mode scope |
-|---|---|---|---|
-| Empty input, BOM-only input, one-field records, multi-field records, final record with or without LF | `<mode>/valid/`, `.expected.values`, `.expected.output` | Empty and BOM identity checks on CST/`SourceTree` values | Both modes |
-| Blank physical lines and bare CR outside or inside quotes | `<mode>/invalid/`, `.expected.error` | Position and no-partial-publication assertions | Both modes |
-| Valid UTF-8, invalid UTF-8, multibyte scalar positions, leading and later `U+FEFF` | `<mode>/valid/` and `<mode>/invalid/` | Byte, line, and scalar-column assertions | Both modes |
-| LF, CRLF, quoted multiline fields, and CRLF semantic LF conversion | `<mode>/valid/`, `<mode>/canonical/`, `.expected.output` | Identity versus canonical comparison | Both modes |
-| C0 and DEL rejection, C1 acceptance, CSV tab rejection, TSV tab delimiter and quoted-tab data | `<mode>/invalid/` and applicable `<mode>/valid/` or `<mode>/canonical/` | Exact `invalid-control` category and spans | Both modes |
-| Delimiters, quotes, doubled quotes, empty fields, stray quotes, unterminated quotes | `<mode>/valid/`, `<mode>/invalid/`, `<mode>/canonical/` | State-transition and commit assertions | Both modes |
-| Explicit header present and absent, empty and duplicate names, exact equality | `<mode>/valid/`, `<mode>/invalid/`, `.expected.values` | Header and indexed lookup assertions | Both modes |
-| Header with zero data rows and empty headerless table | `<mode>/valid/`, `.expected.values`, `.expected.output` | Effective header state and column-count assertions | Both modes |
-| Rectangular rows, missing cells, extra cells, strict, pad, and truncate policies | `<mode>/valid/`, `<mode>/invalid/`, `.expected.values` | Recovery metadata and source-index assertions | Both modes |
-| Canonical quoting, BOM removal, LF output, singleton empty quoting, final LF, empty output | `<mode>/canonical/`, `.expected.output` | Reparse and idempotence assertions | Both modes |
-| Exact source identity, including ragged discarded fields | Source file itself in `<mode>/valid/` or `<mode>/canonical/` | Lossless identity operation | Both modes |
-| Byte offsets, spans, physical lines, scalar columns, record and field indexes | `<mode>/invalid/` and `<mode>/limits/`, `.expected.error` | Deterministic precedence and bounded diagnostics | Both modes |
-| Every named finite input, row, field, cell, source, CST-metadata, diagnostic, and output limit except `max_diagnostics` | `<mode>/limits/`, `.limits`, `.expected.error` | Exact-boundary success and pre-allocation/pre-append/pre-write checks; `max_diagnostics` retention boundaries are native/API-only | Both modes where the limit applies |
-| Stable source categories | `<mode>/invalid/` and `<mode>/limits/` | No partial `Table` or `SourceTree` on failure | Both modes |
-| `invalid-mode`, `unexpected-token`, `io-failure`, `output-failure`, `unsupported-representation` | Not representable by static source naming alone | Native/API and companion-parser tests | API/companion layer |
-| Direct discovery, bytewise sorting, exact companions, orphan and unknown-sidecar failures | `csv/<category>/` and `tsv/<category>/` plus all companions | Native runner discovery tests, including invalid mode directories and source-extension mismatches | Both mode source sets |
-
-Every source-driven row in this matrix requires applicable `.csv` and `.tsv`
-sibling coverage under the matching `csv/<category>/` and `tsv/<category>/`
-directories. A TSV sibling changes the delimiter and the explicitly
-specified horizontal-tab behavior only. It MUST NOT silently acquire a
-different header, ragged, UTF-8, line-ending, equality, diagnostic, canonical,
-identity, or limit rule.
-
-Static source fixtures cannot directly trigger reader/file faults, output faults,
-or unsupported representations. Those cases are part of native/API coverage,
-as are unknown filename extensions and API-only mode mismatch tests. The shared
-fixtures remain the authority for source grammar, semantic values, canonical
-bytes, stable source diagnostics, finite limit outcomes, and paired discovery.
-
-**Last reviewed:** 2026-09-04

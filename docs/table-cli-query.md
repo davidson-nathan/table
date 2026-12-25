@@ -11,6 +11,20 @@ closed, and any syntax not listed here is a query error. See
 The command, its options, output formats, and exit statuses are described in
 [Table command-line tool](table-cli.md).
 
+## Contents
+
+- [Values](#values)
+- [Grammar](#grammar)
+- [Execution model](#execution-model)
+- [Paths](#paths)
+- [Literals and constructors](#literals-and-constructors)
+- [Operators](#operators)
+- [Builtins](#builtins)
+- [Ordering and equality](#ordering-and-equality)
+- [Cell semantics](#cell-semantics)
+- [Limits and errors](#limits-and-errors)
+- [Unsupported jq and yq syntax](#unsupported-jq-and-yq-syntax)
+
 ## Values
 
 A query value is one of six JSON-like kinds.

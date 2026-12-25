@@ -24,11 +24,6 @@ identity and source positions, and exposes one immutable AST-level `Table` view.
 `SourceTree` is the owner of source identity. Canonical bytes and CST identity
 bytes are different results and are never interchangeable.
 
-The four native implementations remain independent under `c/`, `cpp/`,
-`rust/`, and the nested Go module under `go/`. The selected Go public source
-layout is flat: `table.go` defines `Table`, `source_tree.go` defines
-`SourceTree`, and only `go/internal/cst` is nested. The Go module provides the public implementation.
-
 Language-specific interfaces are available in the [C header](../c/include/table.h),
 [C++ header](../cpp/include/table/table.hpp), [Rust library](../rust/src/lib.rs),
 and [Go API reference](../go/API.md).
@@ -167,11 +162,9 @@ only these byte-span accessors.
 
 The CST must internally retain the source mapping needed by these accessors,
 including source record and field spans, quote and doubled-quote spans,
-original line-ending spelling, and source positions used by diagnostics. The
-Go implementation keeps that representation behind `go/internal/cst`; the
-package is an implementation detail and is not a second public API. The
-initial contract has no CST editing or mutation operation, so every published
-`SourceTree` is unmodified and its identity is available.
+original line-ending spelling, and source positions used by diagnostics.
+The public API provides no CST editing or mutation operation, so every
+published `SourceTree` retains its original identity.
 
 AST semantic values and CST identity bytes are intentionally distinct. Parsing
 to `Table` does not promise source reproduction. Parsing losslessly to
@@ -300,13 +293,8 @@ The C, C++, and Rust APIs do not declare a broader concurrency guarantee.
 
 ## Native equivalence and scope
 
-The C, C++, Rust, and Go implementations independently own their lexers,
-parsers, AST-level tables, CST/`SourceTree` values, encoders, diagnostics,
-limits, tests, specification runners, and fuzz harnesses. They do not import,
-include, link to, wrap, or generate another implementation's parser or
-AST/CST storage. Equivalent observable behavior is measured against the
-normative format specification and shared fixtures, not against a shared
-object layout.
+The C, C++, Rust, and Go APIs provide equivalent observable format behavior.
+Their internal object layouts may differ.
 
 The public API does not include a writer API, row iterator, reflection encoder,
 or streaming decoder.
@@ -348,5 +336,3 @@ The first ABI excludes reader callbacks and `TableReader` entry points,
 equality helpers, and native initialization functions. Parsing and encoding
 behavior is provided by the native public API; no parser logic or native
 structure layout is part of the ABI boundary.
-
-Last reviewed: 2026-12-23

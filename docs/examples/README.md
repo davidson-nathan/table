@@ -43,9 +43,6 @@ cell[1][2]: <empty>
 canonical: "name,role,note\nAda Lovelace,engineer,\"first, programmer\"\nGrace Hopper,admiral,\n"
 ```
 
-This expected output was verified on 2026-12-19 for the C, C++, Rust, and Go
-examples against specification version `table-csv-1.0`.
-
 Rules:
 
 - `header_count` is the effective column count.
@@ -103,14 +100,6 @@ mkdir -p /tmp/table-examples/go
 (cd go && GOTOOLCHAIN=local go build -o /tmp/table-examples/go/example ../docs/examples/go/example.go)
 /tmp/table-examples/go/example
 ```
-
-## Captured stdout
-
-Each example was run once from the repository root on 2026-12-19 and its stdout
-captured verbatim. The four captures are byte-identical.
-
-Last reviewed: 2026-12-23
-
 
 ## Binding examples
 

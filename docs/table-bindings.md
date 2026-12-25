@@ -2,13 +2,12 @@
 
 The Python package and the unified JavaScript/TypeScript package under
 `bindings/` expose the `table` library to host languages through the stable C
-ABI. This guide covers
-the boundary, the conversion contract, installation, and runnable examples. The
-shared contract is owned by [`bindings/README.md`](../bindings/README.md), and
-the ABI itself is declared in `c/include/table_abi.h`.
+ABI. This guide covers the ABI boundary, conversions, installation, and runnable
+examples. The [C ABI header](../c/include/table_abi.h) defines the native
+interface.
 
 The format authority for every example is
-[`docs/table-format-specification.md`](table-format-specification.md). The
+[format specification](table-format-specification.md). The
 examples use specification version `table-csv-1.0`. No binding defines or
 interprets the CSV/TSV grammar; each one forwards bytes to the native library.
 
@@ -17,13 +16,9 @@ interprets the CSV/TSV grammar; each one forwards bytes to the native library.
 - Bindings consume only the stable C ABI at version `1.0`
   (`TABLE_ABI_VERSION_MAJOR` and `TABLE_ABI_VERSION_MINOR`), declared in
   `c/include/table_abi.h`.
-- Each binding links only the `table_abi` library and includes only the public
-  ABI header. No binding includes `c/src/table_internal.h` or copies parser,
-  encoder, or CST source from a native implementation.
+- Bindings use the `table_abi` library and its public header.
 - ABI handles stay opaque. Binding users never see a concrete C struct.
-- Each binding owns its conversion, lifetime, error, threading, and package-test
-  layers.
-- The CSV/TSV grammar stays in `docs/table-format-specification.md`. The ABI
+- The [format specification](table-format-specification.md) defines the CSV and TSV grammar. The ABI
   contract defines observable API behavior, not format behavior.
 
 The native implementations in `c/`, `cpp/`, `rust/`, and `go/` are independent
@@ -208,21 +203,11 @@ cell[1][2]: <empty>
 canonical: "name,role,note\nAda Lovelace,engineer,\"first, programmer\"\nGrace Hopper,admiral,\n"
 ```
 
-## Specification parity
-
-Run `make test-bindings-spec` from the repository root to check the shared cases
-under `tests/fixtures/spec/{csv,tsv}/{valid,invalid,canonical,limits}`. Fixtures
-are read at test time and are never copied into a package. Expected companion files come from the specification, not from
-any binding.
-
 ## Further reading
 
-- [`bindings/README.md`](../bindings/README.md): shared ABI boundary and
-  conversion contract.
-- [`bindings/python/README.md`](../bindings/python/README.md): Python API.
-- [`bindings/javascript/README.md`](../bindings/javascript/README.md):
+- [Language bindings](../bindings/README.md): available packages.
+- [Python binding guide](../bindings/python/README.md): Python API.
+- [JavaScript and TypeScript binding guide](../bindings/javascript/README.md):
   JavaScript and TypeScript API.
-- [`docs/table-api.md`](table-api.md): AST-level `Table` and CST `SourceTree`
+- [API contract](table-api.md): AST-level `Table` and CST `SourceTree`
   contract.
-
-Last reviewed: 2026-12-23

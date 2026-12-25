@@ -10,8 +10,21 @@ The query language has its own reference:
 behavior are defined by the
 [format specification](table-format-specification.md).
 
-The CLI source and its regression fixtures live in `cmd/table/`. The root Go
-module references the local library module in `go/`.
+## Contents
+
+- [Build](#build)
+- [Quick start](#quick-start)
+- [Invocation](#invocation)
+- [Options](#options)
+- [Input modes](#input-modes)
+- [Header policy](#header-policy)
+- [Ragged rows](#ragged-rows)
+- [Query views](#query-views)
+- [Output formats](#output-formats)
+- [Output header and columns](#output-header-and-columns)
+- [Exit statuses](#exit-statuses)
+- [Limits](#limits)
+- [Security](#security)
 
 ## Build
 

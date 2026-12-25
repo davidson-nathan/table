@@ -104,30 +104,20 @@ See the [Python binding](bindings/python/README.md) and
 [JavaScript/TypeScript binding](bindings/javascript/README.md) guides for
 build requirements and API details.
 
-## Testing
-
-From the repository root, run `make test` for native tests and
-`make test-spec` for specification tests. Run `make test-bindings` to test
-the bindings with their required toolchains installed.
-
 ## Documentation
 
 Start with the [documentation index](docs/README.md) for examples and reference material.
 
 - [Format specification](docs/table-format-specification.md)
 - [API contract](docs/table-api.md)
-- [Binding contract](docs/table-bindings.md)
+- [Binding guide](docs/table-bindings.md)
+- [Command-line tool](docs/table-cli.md)
+- [Query language](docs/table-cli-query.md)
+
+## Contributing
+
+See the [contributor guide](CONTRIBUTING.md) for testing and verification instructions.
 
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE).
-
-## Local verification
-
-Run `make test` for the language and binding suites. Logs are written to
-`build/tests/logs/`. Set `VERBOSE=1` to stream output. Before pushing, run `make test && make ci`. The CI target runs host-compatible
-build, vet, and release checks without repeating the full test suite.
-It verifies the native archive and installer, compiles native consumers, and
-packs and tests the npm package in an isolated offline consumer. Artifacts and
-logs are retained under `build/ci/`. The npm release package currently requires
-Linux x64.
