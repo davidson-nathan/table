@@ -41,6 +41,10 @@ target_include_directories(table_node PRIVATE
     "${NODE_INCLUDE_DIR}"
     "${CMAKE_CURRENT_SOURCE_DIR}/../../c/include")
 target_link_libraries(table_node PRIVATE "${TABLE_ABI_LIBRARY}")
+if(APPLE)
+    # Node supplies N-API symbols when it loads the module.
+    target_link_options(table_node PRIVATE "LINKER:-undefined,dynamic_lookup")
+endif()
 if(TABLE_ASAN_BUILD)
     target_compile_options(table_node PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
     target_link_options(table_node PRIVATE -fsanitize=address,undefined)

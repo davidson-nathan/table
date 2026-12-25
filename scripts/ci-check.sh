@@ -15,7 +15,14 @@ case "${1:-}" in
     make build-bindings-javascript test-bindings-javascript
     ;;
   contract)
-    make test-bindings-spec ci-package
+    make test-bindings-spec
+    # The published native npm package targets Linux x64 only.
+    node_platform=$(node -p 'process.platform + "-" + process.arch')
+    if [[ "$node_platform" == linux-x64 ]]; then
+      make ci-package
+    else
+      echo "Skipping Linux x64 npm package check on $node_platform"
+    fi
     ;;
   bindings)
     make check-bindings
