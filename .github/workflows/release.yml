@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Preview only (e.g. 0.2.0)'
+        description: 'Preview only (e.g. 0.3.0 or v0.3.0)'
         required: true
         type: string
 
@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   version:
+    name: Version
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.resolve.outputs.version }}
@@ -33,14 +34,14 @@ jobs:
           PREVIEW: ${{ inputs.version }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            tag="v$PREVIEW"
+            tag="v${PREVIEW#v}"
           else
             [[ "$GITHUB_REF_TYPE" == tag ]]
             git merge-base --is-ancestor HEAD origin/main
             tag="$GITHUB_REF_NAME"
           fi
           [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[a-zA-Z][a-zA-Z0-9-]*(\.[a-zA-Z0-9-]+)*)?$ ]] || {
-            echo "error: enter a release version such as 0.2.0 or 0.2.0-rc.1" >&2
+            echo "error: enter a release version such as 0.3.0 or v0.3.0-rc.1 (optional leading v)" >&2
             exit 1
           }
           if [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
@@ -49,6 +50,7 @@ jobs:
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
 
   package:
+    name: Package
     needs: version
     runs-on: ubuntu-24.04
     steps:
@@ -81,8 +83,11 @@ jobs:
           mkdir -p tmp/pack
           npm pack ./bindings/javascript --pack-destination tmp/pack
           package=( "$PWD"/tmp/pack/*.tgz )
-          cd "$(mktemp -d)"
-          npm install --offline --ignore-scripts --no-audit --no-fund "${package[0]}"
+          [[ ${#package[@]} == 1 && -s "${package[0]}" ]]
+          consumer=$(mktemp -d)
+          printf '{"private":true}\n' > "$consumer/package.json"
+          cd "$consumer"
+          npm install --offline --ignore-scripts --no-save --package-lock=false --no-audit --no-fund "${package[0]}"
           node -e 'if (require("@nathansan/table").abiVersion() !== "1.0") process.exit(1)'
       - name: Name the release package and record its checksum
         working-directory: tmp/pack
@@ -100,9 +105,9 @@ jobs:
           path: tmp/pack/*.tgz*
           if-no-files-found: error
 
-  verify:
+  release-libraries:
+    name: SDK and bindings
     needs: [package, version]
-    name: Release libraries (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -115,9 +120,27 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
-      - name: Build native libraries and test the Python extension
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go/go.mod
+          cache: false
+      - name: Set up TypeScript
         run: |
-          make build-c build-cpp build-bindings-python test-bindings-python
+          npm install --prefix tmp/typescript --ignore-scripts --no-save --no-package-lock typescript@5.8.3
+          echo "$PWD/tmp/typescript/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Native, Rust and Go checks
+        run: bash scripts/ci-check.sh native
+      - name: Build release libraries
+        run: make build-c build-cpp
+      - name: Build and test Python bindings
+        run: bash scripts/ci-check.sh python
+      - name: Build and test JavaScript and TypeScript bindings
+        run: bash scripts/ci-check.sh node
+      - name: Binding specification and package checks
+        run: bash scripts/ci-check.sh contract
       - name: Assemble native libraries
         run: |
           mkdir -p native/lib
@@ -138,15 +161,10 @@ jobs:
           path: table-*.tar.gz*
           if-no-files-found: error
 
-  compatibility:
-    needs: version
-    permissions:
-      contents: read
-    uses: ./.github/workflows/release-validation.yml
-
   approve:
+    name: Approve
     if: github.event_name != 'workflow_dispatch'
-    needs: [verify, compatibility]
+    needs: [release-libraries]
     runs-on: ubuntu-24.04
     environment: release-approval
     permissions: {}
@@ -155,11 +173,10 @@ jobs:
 
   release:
     name: Build and Publish Release
-    needs: [approve, version, package, verify, compatibility]
+    needs: [approve, version, package, release-libraries]
     if: >-
       ${{ github.event_name != 'workflow_dispatch' && always() && !cancelled() && needs.version.result == 'success' &&
-          needs.package.result == 'success' && needs.verify.result == 'success' &&
-          needs.compatibility.result == 'success' &&
+          needs.package.result == 'success' && needs.release-libraries.result == 'success' &&
           (needs.approve.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     permissions:
@@ -198,6 +215,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file "$RUNNER_TEMP/release-notes.md" "${args[@]}" "$package" "${archives[@]}" SHA256SUMS
 
   npm:
+    name: npm
     needs: release
     environment: npm
     runs-on: ubuntu-24.04

@@ -121,6 +121,7 @@ test-spec-rust:
 	cargo test --manifest-path $(RUST_MANIFEST) --test spec
 
 .PHONY: check-binding-toolchains
+.PHONY: build-table-abi
 .PHONY: build-bindings-python build-bindings-javascript
 .PHONY: test-bindings-python test-bindings-javascript
 .PHONY: test-bindings-javascript-asan test-bindings-spec
@@ -130,17 +131,19 @@ test-spec-rust:
 check-binding-toolchains:
 	@$(call BINDING_TOOL_GUARD,python3 python3-config node npm tsc)
 
-build-bindings-python:
+build-table-abi:
+	$(CMAKE) -S c -B $(C_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release
+	$(CMAKE) --build $(C_BUILD_DIR) --target table_abi
+
+build-bindings-python: build-table-abi
 	@$(call BINDING_TOOL_GUARD,python3 python3-config)
 	@test -f "$(PYTHON_BINDING_DIR)/CMakeLists.txt" || { printf '%s\n' 'table: bindings/python/CMakeLists.txt is missing; Python binding is not ready' >&2; exit 1; }
 	$(CMAKE) -S $(PYTHON_BINDING_DIR) -B $(PYTHON_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release
 	$(CMAKE) --build $(PYTHON_BUILD_DIR)
 
-build-bindings-javascript:
+build-bindings-javascript: build-table-abi
 	@$(call BINDING_TOOL_GUARD,node npm tsc)
 	@test -f "$(JAVASCRIPT_BINDING_DIR)/CMakeLists.txt" || { printf '%s\n' 'table: bindings/javascript/CMakeLists.txt is missing; JavaScript binding is not ready' >&2; exit 1; }
-	$(CMAKE) -S c -B $(C_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release
-	$(CMAKE) --build $(C_BUILD_DIR) --target table_abi
 	$(CMAKE) -S $(JAVASCRIPT_BINDING_DIR) -B $(JAVASCRIPT_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release $(if $(NODE_INCLUDE_DIR),-DNODE_INCLUDE_DIR=$(NODE_INCLUDE_DIR))
 	$(CMAKE) --build $(JAVASCRIPT_BUILD_DIR)
 	$(TSC) -p $(JAVASCRIPT_BINDING_DIR)/tsconfig.json
