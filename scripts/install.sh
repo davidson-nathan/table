@@ -35,11 +35,11 @@ case "$(uname -m)" in
 esac
 
 case "$version" in
-    latest) base=https://github.com/nathansandev/table/releases/latest/download ;;
+    latest) base=https://github.com/davidson-nathan/table/releases/latest/download ;;
     *)
         case "$version" in v*) ;; *) version=v$version ;; esac
         case "$version" in *[!a-zA-Z0-9.-]*|v) echo 'table: invalid release tag' >&2; exit 1 ;; esac
-        base=https://github.com/nathansandev/table/releases/download/$version ;;
+        base=https://github.com/davidson-nathan/table/releases/download/$version ;;
 esac
 archive=table-$os-$arch.tar.gz
 work=$(mktemp -d)

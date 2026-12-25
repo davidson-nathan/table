@@ -23,7 +23,3 @@ See the [Rust example](../docs/examples/rust/example.rs) and its
 [build instructions](../docs/examples/README.md). The
 [format specification](../docs/table-format-specification.md) defines the
 accepted syntax and canonical output.
-
-## Tests
-
-Run `cargo test --manifest-path rust/Cargo.toml` from the repository root.

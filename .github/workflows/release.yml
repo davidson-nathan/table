@@ -84,12 +84,16 @@ jobs:
           cd "$(mktemp -d)"
           npm install --offline --ignore-scripts --no-audit --no-fund "${package[0]}"
           node -e 'if (require("@nathansan/table").abiVersion() !== "1.0") process.exit(1)'
-      - name: Record the package checksum
+      - name: Name the release package and record its checksum
         working-directory: tmp/pack
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           packages=( *.tgz )
           [[ ${#packages[@]} == 1 && -s "${packages[0]}" ]]
-          sha256sum -- "${packages[0]}" > "${packages[0]}.sha256"
+          package="table-npm-$VERSION.tgz"
+          mv -- "${packages[0]}" "$package"
+          sha256sum -- "$package" > "$package.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: npm-package
@@ -179,7 +183,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          package="nathansan-table-${GITHUB_REF_NAME#v}.tgz"
+          package="table-npm-${GITHUB_REF_NAME#v}.tgz"
           archives=(table-linux-x64.tar.gz table-linux-arm64.tar.gz
                     table-macos-x64.tar.gz table-macos-arm64.tar.gz)
           for archive in "$package" "${archives[@]}"; do
@@ -213,7 +217,7 @@ jobs:
         working-directory: dist
         run: |
           version="${GITHUB_REF_NAME#v}"
-          package="nathansan-table-$version.tgz"
+          package="table-npm-$version.tgz"
           sha256sum --check --strict "$package.sha256"
           tar -xOf "$package" package/package.json | node -e '
             const manifest = JSON.parse(require("node:fs").readFileSync(0, "utf8"));

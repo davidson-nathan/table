@@ -26,7 +26,3 @@ See the [C example](../docs/examples/c/example.c) and its
 [build instructions](../docs/examples/README.md). The
 [format specification](../docs/table-format-specification.md) defines the
 accepted syntax and canonical output.
-
-## Tests
-
-Run `make test-c` from the repository root to build and run the C tests.

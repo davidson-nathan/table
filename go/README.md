@@ -21,7 +21,3 @@ See the [Go example](../docs/examples/go/example.go) and its
 [build instructions](../docs/examples/README.md). The
 [format specification](../docs/table-format-specification.md) defines the
 accepted syntax and canonical output.
-
-## Tests
-
-Run `go -C go test ./...` from the repository root.

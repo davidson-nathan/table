@@ -263,7 +263,7 @@ func TestRunHelpAndVersion(t *testing.T) {
 	if status != 0 || stderr != "" || !strings.HasPrefix(stdout, "usage: table [options] QUERY [FILE]") {
 		t.Fatalf("help = status %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
-	requireRun(t, []string{"--version"}, "", "table 1.0.0\n")
+	requireRun(t, []string{"--version"}, "", "table 0.2.0\n")
 }
 
 func TestRunJSONOptions(t *testing.T) {

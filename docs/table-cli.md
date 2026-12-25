@@ -47,7 +47,7 @@ build/bin/table --version
 Expected stdout
 
 ```text
-table 1.0.0
+table 0.2.0
 ```
 
 ## Quick start

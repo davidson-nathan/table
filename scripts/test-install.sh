@@ -44,17 +44,21 @@ cat > "$work/bin/curl" <<'MOCK'
 set -eu
 [ "$#" -eq 4 ] && [ "$1" = -fLsS ] && [ "$3" = -o ]
 case "$2" in
-    https://github.com/nathansandev/table/releases/download/v1.2.3/*) ;;
+    "https://github.com/davidson-nathan/table/releases/$INSTALL_TEST_ROUTE/"*) ;;
     *) exit 1 ;;
 esac
 cp "$(dirname "$0")/../downloads/${2##*/}" "$4"
 MOCK
 chmod +x "$work/bin/curl"
+export INSTALL_TEST_ROUTE=download/v1.2.3
 PATH="$work/bin:/usr/bin:/bin:/usr/sbin:/sbin" sh "$root/scripts/install.sh" \
     --version 1.2.3 --prefix "$work/prefix"
+INSTALL_TEST_ROUTE=latest/download PATH="$work/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+    sh "$root/scripts/install.sh" --prefix "$work/latest"
 for library in libtable_c.a libtable_cpp.a "libtable_abi.$extension"; do
     tar -xOzf "$work/downloads/$archive" "./lib/$library" > "$work/expected"
     cmp "$work/expected" "$work/prefix/lib/$library"
+    cmp "$work/expected" "$work/latest/lib/$library"
 done
 printf 'corrupted\n' >> "$work/downloads/$archive"
 if PATH="$work/bin:/usr/bin:/bin:/usr/sbin:/sbin" sh "$root/scripts/install.sh" \

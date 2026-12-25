@@ -61,8 +61,7 @@ view becomes unusable when the tree is closed.
 
 From the repository root, run `make build-bindings-javascript` to build the
 native addon and TypeScript output. This requires CMake, a C compiler, Node.js
-headers, and `tsc` on your PATH. Run `npm test` from this directory to build
-and test the package.
+headers, and `tsc` on your PATH.
 
 ## License
 

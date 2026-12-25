@@ -94,7 +94,7 @@ The Go module lives in `go/`. C and C++ headers are in their respective
 `include/` directories. The Rust crate is in `rust/`.
 
 For prebuilt C and C++ libraries, run the [installer](scripts/install.sh) from
-the repository with `sh scripts/install.sh --version 0.1.0 --prefix /usr/local`.
+the repository with `sh scripts/install.sh --version v0.2.0 --prefix "$HOME/.local"`.
 Omit `--version` to select the latest release. The installer verifies the
 archive against `SHA256SUMS` and copies libraries into the prefix's `lib/`
 directory. Headers are available in `c/include/` and `cpp/include/`.
@@ -113,10 +113,7 @@ Start with the [documentation index](docs/README.md) for examples and reference 
 - [Binding guide](docs/table-bindings.md)
 - [Command-line tool](docs/table-cli.md)
 - [Query language](docs/table-cli-query.md)
-
-## Contributing
-
-See the [contributor guide](CONTRIBUTING.md) for testing and verification instructions.
+- [Changelog](CHANGELOG.md)
 
 ## License
 

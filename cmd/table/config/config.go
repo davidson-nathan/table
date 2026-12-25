@@ -26,7 +26,7 @@ const (
 
 // Version is the command version. It is a variable so a release build can
 // override it with the linker.
-var Version = "1.0.0"
+var Version = "0.2.0"
 
 // Error is a diagnostic that carries the process exit status it maps to and a
 // stable category token for machine-classifiable stderr.

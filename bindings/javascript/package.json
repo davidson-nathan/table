@@ -1,6 +1,6 @@
 {
   "name": "@nathansan/table",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Typed JavaScript and TypeScript binding for the table C ABI",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -31,9 +31,11 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nathansandev/table.git",
+    "url": "https://github.com/davidson-nathan/table.git",
     "directory": "bindings/javascript"
   },
+  "homepage": "https://github.com/davidson-nathan/table/tree/main/bindings/javascript",
+  "bugs": { "url": "https://github.com/davidson-nathan/table/issues" },
   "publishConfig": {
     "access": "public"
   },

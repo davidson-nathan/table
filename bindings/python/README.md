@@ -34,14 +34,13 @@ with status, category, and available diagnostic details.
 Close tables and source trees with `close()` or a context manager. A table view
 keeps its source tree alive.
 
-## Build and test
+## Build from source
 
 From the repository root, build the C library first, then the Python extension.
 
 ```sh
 make build-c
 make build-bindings-python
-make test-bindings-python
 ```
 
 Building requires CPython development headers, a C compiler, and CMake.

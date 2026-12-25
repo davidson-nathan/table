@@ -36,12 +36,16 @@ package_consumer() {
   npm pack "$root/bindings/javascript" --offline --pack-destination "$run/packages"
   local archives=("$run/packages/"*.tgz)
   [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
-  checksum "${archives[0]}"
+  local version package
+  version=$(node -p "require('./bindings/javascript/package.json').version")
+  package="$run/packages/table-npm-$version.tgz"
+  mv -- "${archives[0]}" "$package"
+  checksum "$package"
   printf '{"private":true,"type":"module"}\n' > "$consumer/package.json"
   cp "$root/docs/examples/typescript/example.ts" "$consumer/example.mts"
   (
     cd "$consumer"
-    npm install --offline --ignore-scripts --no-save --package-lock=false --no-audit --no-fund "${archives[0]}"
+    npm install --offline --ignore-scripts --no-save --package-lock=false --no-audit --no-fund "$package"
     tsc --strict --target ES2022 --lib ES2022,DOM --module NodeNext --moduleResolution NodeNext --outDir out example.mts
     cd "$root"
     node "$consumer/out/example.mjs" > "$run/npm-example.stdout"

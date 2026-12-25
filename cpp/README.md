@@ -24,7 +24,3 @@ See the [C++ example](../docs/examples/cpp/example.cpp) and its
 [build instructions](../docs/examples/README.md). The
 [format specification](../docs/table-format-specification.md) defines the
 accepted syntax and canonical output.
-
-## Tests
-
-Run `make test-cpp` from the repository root.
