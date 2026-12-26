@@ -4,8 +4,17 @@ Parse and encode CSV and TSV with the independent Go implementation.
 
 ## Quick start
 
-The Go module is in `go/` and requires Go 1.22 or newer. For a local example,
-save this as `example.go` and run `go run /path/to/example.go` from that directory.
+Requires Go 1.22 or newer. Install the module in your Go project with
+
+```sh
+go get github.com/davidson-nathan/table/go
+```
+
+To update an existing dependency, run
+
+```sh
+go get github.com/davidson-nathan/table/go@latest
+```
 
 ```go
 package main
@@ -13,7 +22,8 @@ package main
 import (
     "fmt"
     "log"
-    "table"
+
+    "github.com/davidson-nathan/table/go"
 )
 
 func main() {

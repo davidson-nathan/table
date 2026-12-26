@@ -15,7 +15,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	table "table"
+	table "github.com/davidson-nathan/table/go"
 )
 
 var modes = []string{"csv", "tsv"}

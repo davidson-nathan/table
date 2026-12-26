@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"table"
+	"github.com/davidson-nathan/table/go"
 	"table-cli/cmd/table/adapter"
 	"table-cli/cmd/table/query"
 )

@@ -6,9 +6,11 @@ Use `table` to read rows and columns, validate input, or preserve the original
 source for inspection. Cell values remain strings so you can choose how to
 convert them.
 
-## Quick start
+## Getting started
 
-Install the JavaScript/TypeScript package on Linux x64 with Node.js 18 or newer.
+### JavaScript / TypeScript
+
+Requires Node.js 18 or newer.
 
 ```sh
 npm install @nathansan/table
@@ -26,6 +28,43 @@ try {
   console.log(table.cellText(0, 0)); // Ada
 } finally {
   table.close();
+}
+```
+
+### Go
+
+Requires Go 1.22 or newer. Install the module in your Go project with
+
+```sh
+go get github.com/davidson-nathan/table/go
+```
+
+To update an existing dependency, run
+`go get github.com/davidson-nathan/table/go@latest`. See the [Go guide](go/README.md)
+for more examples and API guidance.
+
+```go
+package main
+
+import (
+    "fmt"
+    "log"
+
+    "github.com/davidson-nathan/table/go"
+)
+
+func main() {
+    options := table.DefaultOptions()
+    options.Mode = table.ModeCsv
+    options.Header = table.HeaderPresent
+
+    parsed, err := table.Parse([]byte("name,role\nAda,engineer\n"), options)
+    if err != nil {
+        log.Fatal(err)
+    }
+    if name, ok := parsed.Cell(0, 0); ok {
+        fmt.Println(name) // Ada
+    }
 }
 ```
 

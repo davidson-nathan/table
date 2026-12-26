@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"table"
+	"github.com/davidson-nathan/table/go"
 	"table-cli/cmd/table/adapter"
 	"table-cli/cmd/table/config"
 	"table-cli/cmd/table/query"

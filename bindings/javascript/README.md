@@ -6,7 +6,6 @@ includes TypeScript declarations.
 ## Requirements
 
 - Node.js 18 or newer
-- Linux x64
 
 ## Installation
 

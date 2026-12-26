@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	table "table"
+	table "github.com/davidson-nathan/table/go"
 )
 
 const maxFuzzInput = 1 << 20

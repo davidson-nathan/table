@@ -1,6 +1,6 @@
 package table
 
-import "table/internal/cst"
+import "github.com/davidson-nathan/table/go/internal/cst"
 
 type SynthesizedCell struct {
 	Row    int

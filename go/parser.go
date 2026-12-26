@@ -6,7 +6,7 @@ import (
 	"os"
 	"unicode/utf8"
 
-	"table/internal/cst"
+	"github.com/davidson-nathan/table/go/internal/cst"
 )
 
 func Parse(data []byte, opts Options) (*Table, error) {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"table"
+	"github.com/davidson-nathan/table/go"
 )
 
 func printValue(label, value string) {

@@ -3,7 +3,7 @@
 package adapter
 
 import (
-	"table"
+	"github.com/davidson-nathan/table/go"
 
 	"table-cli/cmd/table/query"
 )
