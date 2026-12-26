@@ -196,6 +196,8 @@ jobs:
           pattern: release-libraries-*
           path: dist
           merge-multiple: true
+      - name: Verify artifact versions
+        run: python3 -B scripts/check-release-artifacts.py table "$GITHUB_REF_NAME" dist
       - name: Publish verified release assets
         working-directory: dist
         env:

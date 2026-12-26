@@ -240,3 +240,13 @@ test-c-local: test-c
 test-python-local: build-c build-bindings-python test-bindings-python
 
 test-javascript-local: build-bindings-javascript test-bindings-javascript
+
+.PHONY: version-test
+version-test: ## Test release version verification
+	python3 -B scripts/test-release-artifacts.py
+
+# Verify the artifacts produced by the existing release workflow.
+.PHONY: version-e2e
+version-e2e: version-test ## Verify release artifacts against RELEASE_TAG
+	@test -n "$(RELEASE_TAG)" && test -n "$(ARTIFACT_DIR)" || { echo "Usage: make version-e2e RELEASE_TAG=vX.Y.Z ARTIFACT_DIR=path"; exit 2; }
+	python3 -B scripts/check-release-artifacts.py table "$(RELEASE_TAG)" "$(ARTIFACT_DIR)"
