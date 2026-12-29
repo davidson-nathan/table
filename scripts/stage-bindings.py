@@ -2,9 +2,9 @@
 """Prepare binding packages under build without writing into the source tree."""
 
 import json
-from pathlib import Path
 import shutil
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"

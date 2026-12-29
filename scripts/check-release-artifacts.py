@@ -4,10 +4,10 @@ import argparse
 import email
 import hashlib
 import json
-from pathlib import Path
 import re
 import tarfile
 import zipfile
+from pathlib import Path
 
 PACKAGES = {"cfx": "@nathansan/cfx", "termage": "@nathansan/termage",
             "table": "@nathansan/table", "tlps": "@nathansan/tlps"}

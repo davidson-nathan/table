@@ -3,10 +3,10 @@
 import importlib.util
 import io
 import json
-from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("verifier", Path(__file__).with_name("check-release-artifacts.py"))
 verifier = importlib.util.module_from_spec(spec)

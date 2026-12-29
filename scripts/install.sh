@@ -12,7 +12,10 @@ prefix=/usr/local
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --version|--prefix)
-            [ "$#" -ge 2 ] && [ -n "$2" ] || { usage >&2; exit 1; }
+            if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+                usage >&2
+                exit 1
+            fi
             case "$1" in
                 --version) version=$2 ;;
                 --prefix) prefix=$2 ;;

@@ -40,7 +40,7 @@ func EncodeTable(result any, opts TableOptions) ([]byte, *config.Error) {
 		columns = opts.Columns
 	}
 
-	header := sourceHeader
+	var header bool
 	switch opts.OutputHeader {
 	case "present":
 		header = true

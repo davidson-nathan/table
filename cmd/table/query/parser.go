@@ -233,9 +233,10 @@ func (p *parser) parsePrimary() (*expr, error) {
 		return p.parseGroupedOrConstructor()
 	case "null", "true", "false":
 		var v any
-		if t.text == "true" {
+		switch t.text {
+		case "true":
 			v = true
-		} else if t.text == "false" {
+		case "false":
 			v = false
 		}
 		if err := p.advance(); err != nil {

@@ -307,6 +307,18 @@ func TestRunOutputWriteError(t *testing.T) {
 	}
 }
 
+func TestRunHelpAndVersionWriteErrors(t *testing.T) {
+	for _, flag := range []string{"--help", "--version"} {
+		t.Run(flag, func(t *testing.T) {
+			var stderr bytes.Buffer
+			status := run([]string{flag}, strings.NewReader(""), failingWriter{}, &stderr)
+			if status != 7 || !strings.Contains(stderr.String(), "cannot write output") {
+				t.Fatalf("status = %d, stderr = %q", status, stderr.String())
+			}
+		})
+	}
+}
+
 // TestCLIRegressionCorpus replays the checked-in CLI cases.
 func TestCLIRegressionCorpus(t *testing.T) {
 	const root = "tests/fixtures/regression"

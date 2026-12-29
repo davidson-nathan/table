@@ -97,38 +97,3 @@ func normalizeLimits(in Limits) (Limits, *Error) {
 	}
 	return out, nil
 }
-
-func limitValue(l Limits, key string) int64 {
-	switch key {
-	case "max_input_bytes":
-		return l.MaxInputBytes
-	case "max_records":
-		return l.MaxRecords
-	case "max_data_rows":
-		return l.MaxDataRows
-	case "max_fields_per_record":
-		return l.MaxFieldsPerRecord
-	case "max_total_fields":
-		return l.MaxTotalFields
-	case "max_columns":
-		return l.MaxColumns
-	case "max_header_bytes":
-		return l.MaxHeaderBytes
-	case "max_cell_bytes":
-		return l.MaxCellBytes
-	case "max_total_cell_bytes":
-		return l.MaxTotalCellBytes
-	case "max_retained_source_bytes":
-		return l.MaxRetainedSourceBytes
-	case "max_syntax_metadata_units":
-		return l.MaxSyntaxMetadataUnits
-	case "max_diagnostics":
-		return l.MaxDiagnostics
-	case "max_diagnostic_bytes":
-		return l.MaxDiagnosticBytes
-	case "max_canonical_output_bytes":
-		return l.MaxCanonicalOutputBytes
-	default:
-		return 0
-	}
-}

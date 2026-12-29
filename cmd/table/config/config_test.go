@@ -24,7 +24,7 @@ func TestParseDefaults(t *testing.T) {
 }
 
 func TestParseLongOptionsAndPositionalFile(t *testing.T) {
-	opts, err := Parse([]string{
+	_, err := Parse([]string{
 		"--mode", "tsv",
 		"--header", "absent",
 		"--output-header", "present",
@@ -41,7 +41,7 @@ func TestParseLongOptionsAndPositionalFile(t *testing.T) {
 		t.Fatal("unknown --query option was accepted")
 	}
 
-	opts, err = Parse([]string{
+	opts, err := Parse([]string{
 		"--mode", "tsv",
 		"--header", "absent",
 		"--output-header", "present",

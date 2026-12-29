@@ -1,3 +1,6 @@
+// The public error type keeps diagnostics inline without allocating on failure.
+#![allow(clippy::result_large_err)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{BufReader, Cursor};
@@ -291,7 +294,7 @@ fn execute_case(case: &Case) -> Result<(), String> {
                 if span
                     .byte_offset
                     .checked_add(span.byte_length)
-                    .map_or(true, |end| end > source.len())
+                    .is_none_or(|end| end > source.len())
                 {
                     return Err("source record span is out of range".to_owned());
                 }
@@ -306,10 +309,10 @@ fn execute_case(case: &Case) -> Result<(), String> {
                         .any(|event| event.row == row && event.column == column);
                     let span = tree.cell_span(row, column);
                     if synthesized == span.is_some()
-                        || span.map_or(false, |span| {
+                        || span.is_some_and(|span| {
                             span.byte_offset
                                 .checked_add(span.byte_length)
-                                .map_or(true, |end| end > source.len())
+                                .is_none_or(|end| end > source.len())
                         })
                     {
                         return Err("cell source mapping mismatch".to_owned());
@@ -822,10 +825,10 @@ fn parse_expected_error(bytes: &[u8]) -> Result<ExpectedError, String> {
     ];
     if expected
         .as_deref()
-        .map_or(false, |token| !allowed_token.contains(&token))
+        .is_some_and(|token| !allowed_token.contains(&token))
         || actual
             .as_deref()
-            .map_or(false, |token| !allowed_token.contains(&token))
+            .is_some_and(|token| !allowed_token.contains(&token))
     {
         return Err("invalid expected or actual token detail".to_owned());
     }
@@ -1256,7 +1259,7 @@ impl<'a> JsonParser<'a> {
 
     fn number(&mut self) -> Result<usize, String> {
         let start = self.index;
-        while self.peek().map_or(false, |byte| byte.is_ascii_digit()) {
+        while self.peek().is_some_and(|byte| byte.is_ascii_digit()) {
             self.index += 1;
         }
         let text = &self.source[start..self.index];

@@ -127,10 +127,8 @@ fn parse_lexer(
             return Err(TableError::resource("max_records"));
         }
         let is_header = options.header == HeaderMode::Present && records_committed == 0;
-        if is_header {
-            if raw_record.span.byte_length > options.limits.max_header_bytes {
-                return Err(TableError::resource("max_header_bytes"));
-            }
+        if is_header && raw_record.span.byte_length > options.limits.max_header_bytes {
+            return Err(TableError::resource("max_header_bytes"));
         }
 
         if keep_metadata {
@@ -316,13 +314,12 @@ fn row_width_error(
     let record_end = record
         .span
         .byte_offset
-        .checked_add(record.span.byte_length)
-        .unwrap_or(usize::MAX);
+        .saturating_add(record.span.byte_length);
     let span_end = record
         .content_end
         .max(record.span.byte_offset)
         .min(record_end);
-    let byte_length = span_end.checked_sub(record.span.byte_offset).unwrap_or(0);
+    let byte_length = span_end.saturating_sub(record.span.byte_offset);
     let field = if actual > expected {
         Some(expected)
     } else {
@@ -418,7 +415,7 @@ pub(crate) fn canonical_bytes(
     Ok(output)
 }
 
-fn semantic_record<'a>(table: &'a Table, index: usize) -> Result<&'a [String], TableError> {
+fn semantic_record(table: &Table, index: usize) -> Result<&[String], TableError> {
     if table.header_present && index == 0 {
         Ok(&table.columns)
     } else {

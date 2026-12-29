@@ -1,0 +1,3 @@
+# Standard C memory and formatting functions are used with explicit sizes.
+# Keep the other security and bounds analyzers enabled.
+Checks: '-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling'

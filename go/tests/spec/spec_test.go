@@ -415,15 +415,16 @@ func assertCanonicalConsumer(t *testing.T, current fixture, options caseOptions,
 	}
 	var parsed *table.Table
 	var err error
-	if consumerOptions.input == "file" {
+	switch consumerOptions.input {
+	case "file":
 		path := filepath.Join(t.TempDir(), "canonical."+current.mode)
 		if err := os.WriteFile(path, expectedOutput, 0600); err != nil {
 			t.Fatal(err)
 		}
 		parsed, err = table.ParseFile(path, consumerOptions.opts)
-	} else if consumerOptions.input == "reader" {
+	case "reader":
 		parsed, err = table.ParseReader(bytes.NewReader(expectedOutput), consumerOptions.opts)
-	} else {
+	default:
 		parsed, err = table.Parse(expectedOutput, consumerOptions.opts)
 	}
 	if err != nil {
@@ -849,16 +850,18 @@ func compactJSON(raw []byte) bool {
 				escaped = false
 				continue
 			}
-			if value == '\\' {
+			switch value {
+			case '\\':
 				escaped = true
-			} else if value == '"' {
+			case '"':
 				inString = false
 			}
 			continue
 		}
-		if value == '"' {
+		switch value {
+		case '"':
 			inString = true
-		} else if value == ' ' || value == '\t' || value == '\n' || value == '\r' {
+		case ' ', '\t', '\n', '\r':
 			return false
 		}
 	}
@@ -1073,7 +1076,7 @@ func canonicalInteger(value string) (int64, error) {
 
 func validSemanticString(value string, mode table.Mode) bool {
 	for _, character := range value {
-		if character < 0x20 && character != '\n' && !(mode == table.ModeTsv && character == '\t') || character == 0x7f || character == '\r' {
+		if character < 0x20 && character != '\n' && (mode != table.ModeTsv || character != '\t') || character == 0x7f || character == '\r' {
 			return false
 		}
 	}

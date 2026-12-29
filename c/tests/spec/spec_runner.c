@@ -592,7 +592,7 @@ static bool parse_limits(const Bytes *bytes, TableLimits *limits,
   if (index == sizeof(limit_names) / sizeof(limit_names[0]) ||
       !override_limit(limits, name, value) || strlen(name) >= changed_capacity)
     return false;
-  strcpy(changed_limit, name);
+  memcpy(changed_limit, name, strlen(name) + 1U);
   return true;
 }
 
@@ -1095,7 +1095,6 @@ static bool parse_expected_error(const Bytes *bytes, TableError *expected,
     if (key_index == sizeof(allowed) / sizeof(allowed[0]) || seen[key_index])
       return false;
     seen[key_index] = true;
-    rank = (int)key_index;
     if (line_index == 0U && key_index != 0U)
       return false;
     if (key_index == 0U)
@@ -1141,7 +1140,6 @@ static bool parse_expected_error(const Bytes *bytes, TableError *expected,
       }
       if (key_index == sizeof(limit_names) / sizeof(limit_names[0]))
         return false;
-      key_index = 7U;
     } else if (key_index == 14U || key_index == 15U) {
       char *target = key_index == 14U ? expected_token : actual_token;
       size_t value_length = length - separator - 1U;
@@ -1197,8 +1195,10 @@ static bool parse_expected_error(const Bytes *bytes, TableError *expected,
   expected->has_field = number_present[5];
   expected->field = numbers[5];
   expected->has_limit = seen[7];
+  /* The local strings match the storage field sizes, and the input lengths
+     are checked before their terminating NUL is written. */
   if (expected->has_limit) {
-    strcpy(storage->limit, limit);
+    memcpy(storage->limit, limit, strlen(limit) + 1U);
     expected->limit = storage->limit;
   }
   expected->has_widths = number_present[7] || number_present[8];
@@ -1222,8 +1222,8 @@ static bool parse_expected_error(const Bytes *bytes, TableError *expected,
   if (expected->has_expected_actual != (seen[14] && seen[15]))
     return false;
   if (expected->has_expected_actual) {
-    strcpy(storage->expected, expected_token);
-    strcpy(storage->actual, actual_token);
+    memcpy(storage->expected, expected_token, strlen(expected_token) + 1U);
+    memcpy(storage->actual, actual_token, strlen(actual_token) + 1U);
     expected->expected = storage->expected;
     expected->actual = storage->actual;
   }

@@ -1,5 +1,9 @@
 //! Independent CSV and TSV parsing with semantic and source-preserving APIs.
 
+// Errors carry diagnostics inline so reporting resource exhaustion does not
+// require another allocation.
+#![allow(clippy::result_large_err)]
+
 mod lexer;
 mod parser;
 
@@ -865,8 +869,10 @@ mod tests {
 
     #[test]
     fn reader_stops_at_bounded_input_and_preserves_exact_boundary() {
-        let mut exact = Limits::default();
-        exact.max_input_bytes = 3;
+        let exact = Limits {
+            max_input_bytes: 3,
+            ..Limits::default()
+        };
         let parsed = parse_reader(
             BufReader::new(Cursor::new(b"a,b".to_vec())),
             Options {
@@ -876,8 +882,10 @@ mod tests {
         );
         assert!(parsed.is_ok());
 
-        let mut over = Limits::default();
-        over.max_input_bytes = 2;
+        let over = Limits {
+            max_input_bytes: 2,
+            ..Limits::default()
+        };
         let error = parse_reader(
             BufReader::new(Cursor::new(b"a,b".to_vec())),
             Options {
@@ -909,12 +917,12 @@ mod tests {
         struct BrokenReader;
         impl Read for BrokenReader {
             fn read(&mut self, _buffer: &mut [u8]) -> io::Result<usize> {
-                Err(io::Error::new(io::ErrorKind::Other, "failure"))
+                Err(io::Error::other("failure"))
             }
         }
         impl BufRead for BrokenReader {
             fn fill_buf(&mut self) -> io::Result<&[u8]> {
-                Err(io::Error::new(io::ErrorKind::Other, "failure"))
+                Err(io::Error::other("failure"))
             }
             fn consume(&mut self, _amount: usize) {}
         }
@@ -940,7 +948,7 @@ mod tests {
         impl BufRead for FailingAfterPrefix {
             fn fill_buf(&mut self) -> io::Result<&[u8]> {
                 if self.position == self.prefix.len() {
-                    return Err(io::Error::new(io::ErrorKind::Other, "read after row"));
+                    return Err(io::Error::other("read after row"));
                 }
                 Ok(&self.prefix[self.position..])
             }
@@ -961,9 +969,11 @@ mod tests {
 
     #[test]
     fn lossless_source_and_metadata_limits_accept_exact_boundaries() {
-        let mut limits = Limits::default();
-        limits.max_retained_source_bytes = 1;
-        limits.max_syntax_metadata_units = 2;
+        let limits = Limits {
+            max_retained_source_bytes: 1,
+            max_syntax_metadata_units: 2,
+            ..Limits::default()
+        };
         let tree = parse_lossless(
             b"a",
             Options {
@@ -1058,8 +1068,10 @@ mod tests {
     #[test]
     fn canonical_output_limit_is_checked_before_output_is_returned() {
         let table = parse(b"value", Options::default()).expect("table");
-        let mut limits = Limits::default();
-        limits.max_canonical_output_bytes = 5;
+        let limits = Limits {
+            max_canonical_output_bytes: 5,
+            ..Limits::default()
+        };
         let error = table
             .canonical_bytes(limits)
             .expect_err("canonical output limit");

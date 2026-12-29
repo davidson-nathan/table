@@ -218,11 +218,15 @@ void test_ragged_recovery_and_ownership() {
   if (parsed) {
     Table copied = *parsed.value();
     Table moved = std::move(copied);
+    // The custom move leaves the source unpublished, which is safe to inspect.
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.Move)
     check(moved.published() && !copied.published() &&
               parsed.value()->equal_full(moved),
           "move transfers value ownership and leaves a safe unpublished source");
     SourceTree copy = *padded.value();
     SourceTree moved_tree = std::move(copy);
+    // The custom move clears the source's published flag.
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.Move)
     check(moved_tree.published() && !copy.published() &&
               moved_tree.table()->equal_full(*padded.value()->table()),
           "source-tree copy and move preserve independent ownership");

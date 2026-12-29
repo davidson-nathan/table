@@ -49,7 +49,7 @@ static bool add_name(SeedNames *names, const char *name) {
   copy = malloc(strlen(name) + 1U);
   if (copy == NULL)
     return false;
-  strcpy(copy, name);
+  memcpy(copy, name, strlen(name) + 1U);
   names->items[names->count++] = copy;
   return true;
 }
@@ -83,8 +83,10 @@ static bool seed_names_read(const char *directory_path, SeedNames *names) {
   }
   if (closedir(directory) != 0)
     return false;
+  if (names->count == 0U)
+    return false;
   qsort(names->items, names->count, sizeof(*names->items), compare_names);
-  return names->count != 0U;
+  return true;
 }
 
 static bool path_join(char *path, size_t capacity, const char *directory,

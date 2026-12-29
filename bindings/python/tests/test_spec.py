@@ -4,7 +4,6 @@ from pathlib import Path
 
 import table
 
-
 FIXTURE_ROOT = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "spec"
 MODES = ("csv", "tsv")
 CATEGORIES = ("valid", "invalid", "canonical", "limits")
@@ -206,9 +205,7 @@ class SpecificationTests(unittest.TestCase):
                 self.assertEqual(details[parent][child], int(value), key)
             elif key in {"record", "field", "expected_width", "actual_width"}:
                 self.assertEqual(details[key], int(value), key)
-            elif key == "limit":
-                self.assertEqual(details[key], value)
-            elif key in {"expected", "actual"}:
+            elif key == "limit" or key in {"expected", "actual"}:
                 self.assertEqual(details[key], value)
             else:
                 self.fail(f"unsupported structured error field: {key}")

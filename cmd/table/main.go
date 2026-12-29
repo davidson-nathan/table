@@ -26,12 +26,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return fail(stderr, err)
 	}
 	if opts.Help {
-		fmt.Fprint(stdout, config.Usage())
-		return config.ExitOK
+		return writeOutput(stdout, stderr, []byte(config.Usage()))
 	}
 	if opts.Version {
-		fmt.Fprintln(stdout, config.VersionLine())
-		return config.ExitOK
+		return writeOutput(stdout, stderr, []byte(fmt.Sprintln(config.VersionLine())))
 	}
 
 	limits := query.DefaultLimits()
@@ -124,13 +122,13 @@ func fail(stderr io.Writer, err error) int {
 	var coded *config.Error
 	if errors.As(err, &coded) {
 		if coded.Category != "" {
-			fmt.Fprintf(stderr, "table: %s: %s\n", coded.Category, coded.Message)
+			_, _ = fmt.Fprintf(stderr, "table: %s: %s\n", coded.Category, coded.Message)
 		} else {
-			fmt.Fprintf(stderr, "table: %s\n", coded.Message)
+			_, _ = fmt.Fprintf(stderr, "table: %s\n", coded.Message)
 		}
 		return coded.Code
 	}
-	fmt.Fprintf(stderr, "table: internal: %s\n", err)
+	_, _ = fmt.Fprintf(stderr, "table: internal: %s\n", err)
 	return config.ExitInternal
 }
 

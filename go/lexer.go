@@ -27,5 +27,5 @@ func isForbiddenDataControl(r rune, mode Mode, quoted bool) bool {
 	if r >= 0x20 && r != 0x7f {
 		return false
 	}
-	return !(quoted && mode == ModeTsv && r == '\t')
+	return !quoted || mode != ModeTsv || r != '\t'
 }

@@ -1,15 +1,14 @@
 """Python interface to the stable table C ABI."""
 
 from dataclasses import asdict, dataclass, field
-from typing import Optional
 
+from . import _table as _native
+from ._table import SourceTree as _SourceTree
+from ._table import Table as _Table
 from ._table import (
-    Table as _Table,
-    SourceTree as _SourceTree,
     TableError,
     abi_version,
 )
-from . import _table as _native
 
 
 @dataclass
@@ -59,22 +58,22 @@ def _options(value):
 
 class Table(_Table):
     @classmethod
-    def parse(cls, data: bytes, options: Optional[Options] = None):
+    def parse(cls, data: bytes, options: Options | None = None):
         return super().parse(data, _options(options))
 
     @classmethod
-    def parse_file(cls, path: str, options: Optional[Options] = None):
+    def parse_file(cls, path: str, options: Options | None = None):
         return super().parse_file(path, _options(options))
 
-    def cell_text(self, row: int, column: int) -> Optional[str]:
+    def cell_text(self, row: int, column: int) -> str | None:
         value = self.cell(row, column)
         return None if value is None else self.decode_text(value)
 
-    def column_text(self, column: int) -> Optional[str]:
+    def column_text(self, column: int) -> str | None:
         value = self.column(column)
         return None if value is None else self.decode_text(value)
 
-    def column_index_text(self, name: str) -> Optional[int]:
+    def column_index_text(self, name: str) -> int | None:
         return self.column_index(name.encode("utf-8"))
 
     def marshal(self, options=None):
@@ -83,11 +82,11 @@ class Table(_Table):
 
 class SourceTree(_SourceTree):
     @classmethod
-    def parse(cls, data: bytes, options: Optional[Options] = None):
+    def parse(cls, data: bytes, options: Options | None = None):
         return super().parse(data, _options(options))
 
     @classmethod
-    def parse_file(cls, path: str, options: Optional[Options] = None):
+    def parse_file(cls, path: str, options: Options | None = None):
         return super().parse_file(path, _options(options))
 
 
@@ -124,7 +123,14 @@ CATEGORY_EXCEPTION_MAPPING = {
 }
 
 __all__ = [
-    "CATEGORY_EXCEPTION_MAPPING", "CATEGORY_NAMES", "Limits", "Options",
-    "SourceTree", "STATUS_EXCEPTION_MAPPING", "STATUS_NAMES", "Table",
-    "TableError", "abi_version",
+    "CATEGORY_EXCEPTION_MAPPING",
+    "CATEGORY_NAMES",
+    "STATUS_EXCEPTION_MAPPING",
+    "STATUS_NAMES",
+    "Limits",
+    "Options",
+    "SourceTree",
+    "Table",
+    "TableError",
+    "abi_version",
 ]

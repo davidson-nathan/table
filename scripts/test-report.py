@@ -2,10 +2,10 @@
 """Run local test suites, retain logs, and print a compact summary."""
 import argparse
 import json
-from pathlib import Path
 import re
 import subprocess
 import time
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PROJECT = "Table"
@@ -42,8 +42,8 @@ def run_suite(name, target, make, logs, verbose):
             if match:
                 skipped.append(match.group(1))
     seconds = time.monotonic() - start
-    result = dict(name=name, target=target, status="PASS" if status == 0 else "FAIL",
-                  seconds=round(seconds, 3), exit_code=status, skipped=skipped, log=str(log))
+    result = {"name": name, "target": target, "status": "PASS" if status == 0 else "FAIL",
+              "seconds": round(seconds, 3), "exit_code": status, "skipped": skipped, "log": str(log)}
     suffix = f"  (skipped: {', '.join(skipped)})" if skipped else ""
     print(f" {name:<16} {result['status']:<5} {seconds:>7.1f}s{suffix}", flush=True)
     if status and not verbose:
@@ -63,7 +63,7 @@ def main():
     results = [run_suite(name, target, args.make, logs, args.verbose) for name, target in SUITES]
     count = sum(len(list((ROOT / "tests/fixtures/spec" / mode / group).glob("*." + mode))) for mode in ("csv", "tsv") for group in ("valid", "invalid", "canonical", "limits"))
     passed = count > 0 and all(result["status"] == "PASS" for result in results)
-    report = dict(status="PASS" if passed else "FAIL", suites=results, fixture_sources=count)
+    report = {"status": "PASS" if passed else "FAIL", "suites": results, "fixture_sources": count}
     (logs / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f" Fixtures         {count} shared sources, {len(SUITES)} test targets")
     print(f" Result           {report['status']}\n Logs             {logs}", flush=True)

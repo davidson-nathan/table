@@ -108,7 +108,7 @@ func validateSemanticString(value string, mode Mode) *Error {
 		return newError(CategoryUnsupportedRepresentation)
 	}
 	for _, r := range value {
-		if r < 0x20 && r != '\n' && !(mode == ModeTsv && r == '\t') || r == 0x7f || r == '\r' {
+		if r < 0x20 && r != '\n' && (mode != ModeTsv || r != '\t') || r == 0x7f || r == '\r' {
 			return newError(CategoryInvalidControl)
 		}
 	}
