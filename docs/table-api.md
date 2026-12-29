@@ -1,16 +1,10 @@
 # Table API
 
-**Status:** Public API contract
+This guide describes tables, source trees, parsing, encoding, and errors.
+Examples of method names in the shared sections use Go terminology. See the
+language guides for the corresponding interfaces.
 
-This document freezes the initial public API and the observable ownership,
-lossless, canonical-encoding, mode-selection, limit, equality, and diagnostic
-contracts for the independent C, C++, Rust, and Go implementations and the
-versioned C ABI.
-
-[`docs/table-format-specification.md`](table-format-specification.md) is the sole
-format authority for CSV and TSV grammar and format behavior. This API contract
-links to that document and does not duplicate its grammar or redefine its
-rules.
+[`docs/table-format-specification.md`](table-format-specification.md) describes CSV and TSV syntax and behavior.
 
 ## AST and CST terminology
 
@@ -26,7 +20,7 @@ bytes are different results and are never interchangeable.
 
 Language-specific interfaces are available in the [C header](../c/include/table.h),
 [C++ header](../cpp/include/table/table.hpp), [Rust library](../rust/src/lib.rs),
-and [Go API reference](../go/API.md).
+and [Go API reference](languages/go-api.md).
 
 ## Limits and defaults
 
@@ -156,15 +150,7 @@ and ends immediately before its delimiter or structural record ending. For a
 final field without either, it ends at `SourceLength()`. It includes quote and
 doubled-quote bytes. An empty unquoted field has a zero-length span at its field
 cursor. An invalid record or field index returns `false`. The BOM is not part
-of a record span. Quote spans, doubled-quote spans, line-ending spellings, and
-source positions remain required internal CST metadata even when a caller uses
-only these byte-span accessors.
-
-The CST must internally retain the source mapping needed by these accessors,
-including source record and field spans, quote and doubled-quote spans,
-original line-ending spelling, and source positions used by diagnostics.
-The public API provides no CST editing or mutation operation, so every
-published `SourceTree` retains its original identity.
+of a record span. A published `SourceTree` retains its original identity.
 
 AST semantic values and CST identity bytes are intentionally distinct. Parsing
 to `Table` does not promise source reproduction. Parsing losslessly to
@@ -290,49 +276,3 @@ return cannot alter identity output.
 Canonical encoding and identity rendering are separate operations. Identity
 preserves source bytes, including fields discarded by ragged-row recovery.
 The C, C++, and Rust APIs do not declare a broader concurrency guarantee.
-
-## Native equivalence and scope
-
-The C, C++, Rust, and Go APIs provide equivalent observable format behavior.
-Their internal object layouts may differ.
-
-The public API does not include a writer API, row iterator, reflection encoder,
-or streaming decoder.
-
-## Versioned C ABI
-
-The binding boundary is the public header `c/include/table_abi.h` and the
-shared `table_abi` library. It wraps the frozen native C API; it does not
-expose native structure layouts. ABI version 1.0 is represented by major and
-minor macros and by `table_abi_version()`, whose high 16 bits are the major
-version and low 16 bits are the minor version. A consumer requires an equal
-major and a provider minor version at least as high as its requirement.
-`table_abi_features()` reports capability bits. Consumers test the relevant
-`TABLE_ABI_FEATURE_*` bits and ignore unknown bits.
-
-ABI enum values preserve the native numeric values. Input enums outside their
-defined sets return `TABLE_ABI_STATUS_INVALID_ARGUMENT`; output enum values
-unknown to a consumer remain tolerable. Category names return an empty string
-for an unknown category, while mode and ragged names return null.
-
-The options, limits, error, bytes, position, and source-span value structures
-begin with `struct_size`. Callers set this to the size of the structure they
-provide. Providers reject structures too small for the supported version and
-do not access fields before validating their size. Fields are append-only;
-removal or reordering requires a major-version change.
-
-Table and source-tree handles are opaque and have one owner. Destroy functions
-take a pointer to the handle, release it, and set it to null, making repeated
-destruction safe. Borrowed table views must not be destroyed or used as
-unmarshal destinations. Returned bytes are caller-owned and released with
-`table_abi_bytes_destroy`, which clears the value. Errors own no memory; their
-string members are borrowed and remain valid until the next call using that
-error value. Accessor strings and spans are borrowed from their owning handle
-until it is destroyed. The table view borrowed from a source tree is valid only
-while the source tree remains alive. Read-only concurrent access follows the
-native contract; concurrent mutation is unsupported.
-
-The first ABI excludes reader callbacks and `TableReader` entry points,
-equality helpers, and native initialization functions. Parsing and encoding
-behavior is provided by the native public API; no parser logic or native
-structure layout is part of the ABI boundary.

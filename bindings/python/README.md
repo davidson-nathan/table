@@ -50,29 +50,5 @@ From Git, pinned to a tag or commit containing the Python packaging files
 python -m pip install "git+https://github.com/davidson-nathan/table.git@main#subdirectory=bindings/python"
 ```
 
-Use `-e` before `./bindings/python` for an editable development install.
-Reinstall after changing C sources to rebuild the extension.
-
-## Build with CMake for development
-
-From the repository root, build the C library first, then the Python extension.
-
-```sh
-make build-c
-make build-bindings-python
-```
-
-Building requires CPython development headers, a C compiler, and CMake.
-
-Use the binding from the repository with the following environment setting.
-
-```sh
-export PYTHONPATH="$PWD/bindings/python${PYTHONPATH:+:$PYTHONPATH}"
-```
-
-See the [binding reference](../../docs/table-bindings.md) for options and errors.
-
-The files in `csrc/` and the package license are synchronized from the
-repository root. After changing the C library, run
-`python3 scripts/sync-python-csrc.py` from the root and commit the updated
-copies. CI checks them with `--check`.
+See the [Python and JavaScript binding guide](../../docs/table-bindings.md)
+for options and errors.

@@ -17,11 +17,12 @@ python -m pip install "git+https://github.com/davidson-nathan/table.git@main#sub
 ```
 
 Pin `main` to a release tag or commit for reproducible installs. See the
-[Python guide](bindings/python/README.md) for local installation and usage.
+[Python guide](docs/languages/python.md) for local installation and usage.
 
 ### JavaScript / TypeScript
 
-Requires Node.js 18 or newer.
+Use the native binding on Node.js 18 or newer, or WebAssembly in browsers
+and web workers. Both share the same C implementation.
 
 ```sh
 npm install @nathansan/table
@@ -42,6 +43,26 @@ try {
 }
 ```
 
+For browsers and web workers, initialize WebAssembly once before parsing:
+
+```ts
+import { initTableWasm, Table } from '@nathansan/table/wasm';
+
+await initTableWasm();
+const table = Table.parse(new TextEncoder().encode('name,role\nAda,engineer\n'), {
+  header: 'present',
+});
+try {
+  console.log(table.cellText(0, 0)); // Ada
+} finally {
+  table.close();
+}
+```
+
+See the [browser guide](docs/table-browser.md) for file uploads, asset loading,
+and a runnable example. The [package guide](docs/languages/javascript.md)
+covers Node.js platform requirements and the full API overview.
+
 ### Go
 
 Requires Go 1.22 or newer. Install the module in your Go project with
@@ -51,7 +72,7 @@ go get github.com/davidson-nathan/table/go
 ```
 
 To update an existing dependency, run
-`go get github.com/davidson-nathan/table/go@latest`. See the [Go guide](go/README.md)
+`go get github.com/davidson-nathan/table/go@latest`. See the [Go guide](docs/languages/go.md)
 for more examples and API guidance.
 
 ```go
@@ -83,20 +104,20 @@ func main() {
 
 | Language | Getting started |
 | --- | --- |
-| C | [C guide](c/README.md) |
-| C++ | [C++ guide](cpp/README.md) |
-| Rust | [Rust guide](rust/README.md) |
-| Go | [Go guide](go/README.md) |
-| Python | [Python guide](bindings/python/README.md) |
-| JavaScript / TypeScript | [Package guide](bindings/javascript/README.md) |
+| C | [C guide](docs/languages/c.md) |
+| C++ | [C++ guide](docs/languages/cpp.md) |
+| Rust | [Rust guide](docs/languages/rust.md) |
+| Go | [Go guide](docs/languages/go.md) |
+| Python | [Python guide](docs/languages/python.md) |
+| JavaScript / TypeScript | [Package guide](docs/languages/javascript.md) |
 
 ## Command line
 
 Query CSV or TSV and output JSON, CSV, or TSV.
 
 ```sh
-make build-cli
-printf 'name,age\nAlice,30\nBob,20\n' | build/bin/table --mode csv --compact '.[] | select(.age == "30")'
+go install ./cmd/table
+printf 'name,age\nAlice,30\nBob,20\n' | table --mode csv --compact '.[] | select(.age == "30")'
 ```
 
 The command prints `{"name":"Alice","age":"30"}`.

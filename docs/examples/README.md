@@ -1,8 +1,7 @@
 # Documentation examples
 
-Runnable examples for the C, C++, Rust, and Go implementations. Every example
-uses the public API of its language only. All examples are built against
-`table-csv-1.0` from `docs/table-format-specification.md`.
+Examples for C, C++, Rust, Go, Python, JavaScript, and TypeScript use the
+same CSV input and demonstrate table access and canonical encoding.
 
 ## Shared input
 
@@ -23,11 +22,11 @@ repository root so that the relative path `docs/examples/input.csv` resolves.
 
 ## Output format
 
-All four programs write the same stable text format to stdout. Indexes are
+The C, C++, Rust, and Go programs write the same stable text format to stdout. Indexes are
 zero-based decimal numbers with no padding. There is one LF after every line and
 no extra line.
 
-For the shared input, the expected output of all four languages is:
+For the shared input, the expected output of these four languages is:
 
 ```text
 header_count: 3
@@ -56,53 +55,21 @@ Rules:
 - The surrounding double quotes after `canonical: ` are part of the format and
   are not content.
 
-## C
+## Language examples
 
-```sh
-mkdir -p /tmp/table-examples/c
-cc -std=c11 -Wall -Wextra -Wpedantic -Ic/include \
-  docs/examples/c/example.c c/src/table.c c/src/table_alloc.c \
-  -o /tmp/table-examples/c/example
-/tmp/table-examples/c/example
-```
+- [C](c/example.c) and [C guide](../languages/c.md)
+- [C++](cpp/example.cpp) and [C++ guide](../languages/cpp.md)
+- [Rust](rust/example.rs) and [Rust guide](../languages/rust.md)
+- [Go](go/example.go) and [Go guide](../languages/go.md)
 
-## C++
-
-```sh
-mkdir -p /tmp/table-examples/cpp
-c++ -std=c++17 -Wall -Wextra -Wpedantic -Icpp/include \
-  docs/examples/cpp/example.cpp cpp/src/table.cpp \
-  -o /tmp/table-examples/cpp/example
-/tmp/table-examples/cpp/example
-```
-
-## Rust
-
-The library is built once with Cargo, then the single example file is compiled
-with `rustc` against the produced rlib.
-
-```sh
-cargo build --offline --lib --manifest-path rust/Cargo.toml
-mkdir -p /tmp/table-examples/rust
-rustc --edition 2021 -L rust/target/debug \
-  --extern table=rust/target/debug/libtable.rlib \
-  docs/examples/rust/example.rs -o /tmp/table-examples/rust/example
-/tmp/table-examples/rust/example
-```
-
-## Go
-
-The example imports the `table` module, so it is built from inside the nested Go
-module.
-
-```sh
-mkdir -p /tmp/table-examples/go
-(cd go && GOTOOLCHAIN=local go build -o /tmp/table-examples/go/example ../docs/examples/go/example.go)
-/tmp/table-examples/go/example
-```
+Run each program from the repository root so it can find
+`docs/examples/input.csv`.
 
 ## Binding examples
 
 The [binding guide](../table-bindings.md#examples) provides commands and expected
 output for [Python](python/example.py), [JavaScript](javascript/example.js), and
 [TypeScript](typescript/example.ts).
+
+For a browser and worker WebAssembly setup, see the
+[browser guide](../table-browser.md) and [browser example](browser/index.html).

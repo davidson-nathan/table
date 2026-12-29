@@ -1,9 +1,7 @@
 # Table command-line tool
 
 `table` queries CSV and TSV documents with a small jq-like query language and
-writes JSON, CSV, or TSV. It is built from the Go implementation in this
-repository and uses the public `table` package for all CSV and TSV parsing,
-validation, limits, and canonical encoding.
+writes JSON, CSV, or TSV.
 
 The query language has its own reference:
 [Table query language](table-cli-query.md). CSV and TSV grammar and format
@@ -12,7 +10,7 @@ behavior are defined by the
 
 ## Contents
 
-- [Build](#build)
+- [Installation](#installation)
 - [Quick start](#quick-start)
 - [Invocation](#invocation)
 - [Options](#options)
@@ -26,25 +24,19 @@ behavior are defined by the
 - [Limits](#limits)
 - [Security](#security)
 
-## Build
+## Installation
 
-From the repository root:
-
-```sh
-make build-cli
-```
-
-The binary is written to `build/bin/table`. The build does not install it, so
-add `build/bin` to `PATH` or copy the binary to a directory on `PATH`. The
-examples below assume the command is available as `table`.
-
-Verify the build:
+With Go 1.22 or newer, install the command from a repository checkout.
 
 ```sh
-build/bin/table --version
+go install ./cmd/table
+table --version
 ```
 
-Expected stdout
+Make sure the Go binary directory is on your `PATH`. The examples below
+assume the command is available as `table`.
+
+Expected version for release 0.2.0
 
 ```text
 table 0.2.0

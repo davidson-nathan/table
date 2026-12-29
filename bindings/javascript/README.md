@@ -109,30 +109,8 @@ available diagnostic details.
 Call `close()` when finished with a table or source tree. A source tree's table
 view becomes unusable when the tree is closed.
 
-## Building from source
-
-For a local build, run the following from the repository root. You need
-CMake, a C compiler, Node.js headers, and `tsc` on your PATH.
-
-```sh
-make build-bindings-javascript
-```
-
-The portable artifacts are included in the repository and npm package.
-To rebuild them after changing the C core or bridge, install Emscripten
-(tested with 3.1.69) and run from `bindings/javascript`.
-
-```sh
-npm run build:wasm
-npm run test:wasm
-```
-
-The build uses the C sources directly and does not require the Node addon.
-To smoke-test a browser and module worker, serve this directory over HTTP and
-open `test/browser.html`.
-
-Import the local package from `bindings/javascript` after building. See the
-[binding reference](../../docs/table-bindings.md) for options and errors.
+See the [binding guide](../../docs/table-bindings.md) for options and errors
+and the [browser guide](../../docs/table-browser.md) for file input and workers.
 
 ## License
 

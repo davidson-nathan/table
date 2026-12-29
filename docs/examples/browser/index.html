@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table WebAssembly example</title>
+<h1>Read a CSV file</h1>
+<p>The sample loads automatically. Choose a UTF-8 CSV file with a header row to read your own.</p>
+<label>CSV file <input id="file" type="file" accept=".csv,text/csv" disabled></label>
+<pre id="output" aria-live="polite">Loading WebAssembly…</pre>
+<script type="module">
+import { initTableWasm, Table } from '../../../bindings/javascript/lib/portable/index.mjs';
+
+const fileInput = document.querySelector('#file');
+const output = document.querySelector('#output');
+
+function showTable(bytes) {
+  const table = Table.parse(bytes, { mode: 'csv', header: 'present' });
+  try {
+    const lines = [];
+    for (let row = 0; row < table.rowCountNumber; row++) {
+      const cells = [];
+      for (let column = 0; column < table.columnCountNumber; column++) {
+        cells.push(table.cellText(row, column) ?? '');
+      }
+      lines.push(cells.join(' | '));
+    }
+    output.textContent = lines.join('\n') || '(No data rows)';
+  } finally {
+    table.close();
+  }
+}
+
+try {
+  await initTableWasm();
+  showTable(new TextEncoder().encode('name,role\nAda,engineer\n'));
+  fileInput.disabled = false;
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    try {
+      showTable(new Uint8Array(await file.arrayBuffer()));
+    } catch (error) {
+      output.textContent = 'Could not read CSV: ' + error.message;
+    }
+  });
+} catch (error) {
+  output.textContent = 'Could not initialize WebAssembly: ' + error.message;
+}
+</script>
+</html>
