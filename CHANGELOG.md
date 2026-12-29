@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.0] — 2026-12-29
+
+### Added
+
+- Add WebAssembly bindings for JavaScript and TypeScript in browsers
+  and web workers.
+- Support pip installation from Git with bundled C sources.
+
+### Changed
+
+- Consolidate generated build outputs under `build/`.
+- Reorganize public language guides and add browser examples.
+- Verify release artifact versions against the Git tag.
+
+### Fixed
+
+- Report CLI write failures for help and version output.
+- Resolve static analysis findings across language bindings.
+
 ## [0.2.0] — 2026-12-26
 
 ### Added
