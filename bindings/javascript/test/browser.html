@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Table WebAssembly browser test</title>
+<pre id="result">Running</pre>
+<script type="module">
+import { initTableWasm, Table, SourceTree } from '../lib/portable/index.mjs';
+
+const result = document.querySelector('#result');
+try {
+  await initTableWasm();
+  const input = new TextEncoder().encode('name,value\nAda,42\n');
+  const tree = SourceTree.parse(input, { header: 'present' });
+  const table = tree.table;
+  if (table.cellText(0, 0) !== 'Ada' || table.columnIndex('value') !== 1n) throw Error('Unexpected table');
+  if (new TextDecoder().decode(tree.identityBytes()) !== new TextDecoder().decode(input)) throw Error('Identity mismatch');
+  tree.close();
+  table.close();
+  const worker = new Worker('./browser-worker.mjs', { type: 'module' });
+  await new Promise((resolve, reject) => {
+    worker.onmessage = event => event.data === 'PASS' ? resolve() : reject(Error(event.data));
+    worker.onerror = reject;
+  });
+  worker.terminate();
+  result.textContent = 'PASS';
+} catch (error) {
+  result.textContent = 'FAIL: ' + (error.stack || error);
+}
+</script>

@@ -4,7 +4,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const { SourceTree, Table } = require('../lib');
+const wasm = process.env.TABLE_TEST_WASM === '1';
+let { SourceTree, Table } = wasm ? {} : require('../lib');
+if (wasm) {
+  test.before(async () => {
+    const portable = await import('../lib/portable/index.mjs');
+    const wasmBinary = fs.readFileSync(path.join(__dirname, '../lib/portable/table_wasm.wasm'));
+    await portable.initTableWasm({ wasmBinary });
+    ({ SourceTree, Table } = portable);
+  });
+}
 
 const fixtureRoot = path.resolve(__dirname, '../../../tests/fixtures/spec');
 const modes = ['csv', 'tsv'];
@@ -155,7 +164,7 @@ function applyLimits(options, fixture) {
 
 function parseFixture(fixture, source, options, lossless = false) {
   const parser = lossless ? SourceTree : Table;
-  if (parseKeyValues(fixture.files.get('.options')).input === 'file') {
+  if (!wasm && parseKeyValues(fixture.files.get('.options')).input === 'file') {
     return parser.parseFile(fixture.files.get('source'), options);
   }
   return parser.parse(new Uint8Array(source), options);

@@ -1,15 +1,24 @@
 {
   "name": "@nathansan/table",
   "version": "0.2.0",
-  "description": "Typed JavaScript and TypeScript binding for the table C ABI",
+  "description": "JavaScript and TypeScript bindings for the table C ABI, with WebAssembly for browsers",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "exports": {
     ".": {
+      "browser": {
+        "types": "./lib/portable/index.d.mts",
+        "default": "./lib/portable/index.mjs"
+      },
       "types": "./lib/index.d.ts",
       "require": "./lib/index.js",
       "default": "./lib/index.js"
-    }
+    },
+    "./wasm": {
+      "types": "./lib/portable/index.d.mts",
+      "default": "./lib/portable/index.mjs"
+    },
+    "./table.wasm": "./lib/portable/table_wasm.wasm"
   },
   "files": [
     "lib/index.d.ts",
@@ -18,15 +27,18 @@
     "lib/native.d.ts",
     "lib/table_node.node",
     "lib/libtable_abi.so",
+    "lib/portable/",
     "lib/libtable_abi.dylib",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "cmake -S ../../c -B ../../c/build -DCMAKE_BUILD_TYPE=Release && cmake --build ../../c/build --target table_abi && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && tsc -p tsconfig.json",
-    "prepack": "tsc -p tsconfig.json && node -e \"const fs=require('node:fs'); const libraries={linux:'lib/libtable_abi.so',darwin:'lib/libtable_abi.dylib'}; const library=libraries[process.platform]; if (!library) { console.error('Unsupported package platform: ' + process.platform); process.exitCode = 1; } for (const file of ['lib/index.js', 'lib/index.d.ts', 'lib/native.js', 'lib/native.d.ts', 'lib/table_node.node', library].filter(Boolean)) { if (!fs.existsSync(file)) { console.error('Missing package artifact: ' + file); process.exitCode = 1; } }\"",
-    "test": "npm run build && tsc -p tsconfig.tests.json && node --test test/*.test.js dist-test/test-ts/*.test.js && tsc -p tsconfig.negative.json",
-    "test:asan": "cmake -S . -B build-asan -DTABLE_ASAN_BUILD=ON && cmake --build build-asan && node scripts/test-asan.js"
+    "build": "cmake -S ../../c -B ../../c/build -DCMAKE_BUILD_TYPE=Release && cmake --build ../../c/build --target table_abi && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && tsc -p tsconfig.json && node scripts/sync-wasm-api.mjs --check && tsc -p tsconfig.wasm.json",
+    "prepack": "tsc -p tsconfig.json && node scripts/sync-wasm-api.mjs --check && tsc -p tsconfig.wasm.json && node -e \"const fs=require('node:fs'); const libraries={linux:'lib/libtable_abi.so',darwin:'lib/libtable_abi.dylib'}; const library=libraries[process.platform]; if (!library) { console.error('Unsupported package platform: ' + process.platform); process.exitCode = 1; } for (const file of ['lib/index.js', 'lib/index.d.ts', 'lib/native.js', 'lib/native.d.ts', 'lib/table_node.node', 'lib/portable/index.mjs', 'lib/portable/index.d.mts', 'lib/portable/backend.mjs', 'lib/portable/table_wasm.mjs', 'lib/portable/table_wasm.wasm', library].filter(Boolean)) { if (!fs.existsSync(file)) { console.error('Missing package artifact: ' + file); process.exitCode = 1; } }\"",
+    "test": "npm run build && tsc -p tsconfig.tests.json && node --test test/*.test.js dist-test/test-ts/*.test.js && tsc -p tsconfig.negative.json && npm run test:wasm",
+    "test:asan": "cmake -S . -B build-asan -DTABLE_ASAN_BUILD=ON && cmake --build build-asan && node scripts/test-asan.js",
+    "build:wasm": "node scripts/sync-wasm-api.mjs && emcc wasm/bridge.c ../../c/src/table.c ../../c/src/table_alloc.c ../../c/src/table_abi.c -I../../c/include -I../../c/src -O2 -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker -sALLOW_MEMORY_GROWTH=1 -sWASM_BIGINT=1 -sFILESYSTEM=0 -sDYNAMIC_EXECUTION=0 -sEXPORTED_FUNCTIONS=@wasm/exports.json -o lib/portable/table_wasm.mjs && tsc -p tsconfig.wasm.json",
+    "test:wasm": "node scripts/test-wasm.mjs"
   },
   "license": "Apache-2.0",
   "repository": {
@@ -35,17 +47,14 @@
     "directory": "bindings/javascript"
   },
   "homepage": "https://github.com/davidson-nathan/table/tree/main/bindings/javascript",
-  "bugs": { "url": "https://github.com/davidson-nathan/table/issues" },
+  "bugs": {
+    "url": "https://github.com/davidson-nathan/table/issues"
+  },
   "publishConfig": {
     "access": "public"
   },
   "engines": {
     "node": ">=18"
   },
-  "os": [
-    "linux"
-  ],
-  "cpu": [
-    "x64"
-  ]
+  "browser": "./lib/portable/index.mjs"
 }
