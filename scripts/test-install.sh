@@ -2,8 +2,9 @@
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
+mkdir -p "$root/build/tests/install"
+work=$(mktemp -d "$root/build/tests/install/run.XXXXXX")
+export TMPDIR="$work"
 trap 'exit 1' HUP INT TERM
 case "$(uname -s)" in
     Linux) os=linux; extension=so ;;

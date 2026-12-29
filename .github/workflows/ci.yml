@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
@@ -33,8 +33,8 @@ jobs:
           cache: false
       - name: Set up TypeScript
         run: |
-          npm install --prefix tmp/typescript --ignore-scripts --no-save --no-package-lock typescript@5.8.3
-          echo "$PWD/tmp/typescript/node_modules/.bin" >> "$GITHUB_PATH"
+          npm install --prefix build/tools/typescript --ignore-scripts --no-save --no-package-lock typescript@5.8.3
+          echo "$PWD/build/tools/typescript/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Native, Rust and Go checks
         run: bash scripts/ci-check.sh native
       - name: Python bindings

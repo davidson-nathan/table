@@ -8,7 +8,7 @@
 <label>CSV file <input id="file" type="file" accept=".csv,text/csv" disabled></label>
 <pre id="output" aria-live="polite">Loading WebAssembly…</pre>
 <script type="module">
-import { initTableWasm, Table } from '../../../bindings/javascript/lib/portable/index.mjs';
+import { initTableWasm, Table } from '../../../build/bindings/javascript/lib/portable/index.mjs';
 
 const fileInput = document.querySelector('#file');
 const output = document.querySelector('#output');

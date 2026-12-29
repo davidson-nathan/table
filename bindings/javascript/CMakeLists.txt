@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(table_javascript C)
 
+get_filename_component(TABLE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+set(TABLE_ABI_BUILD_DIR "${TABLE_ROOT}/build/c" CACHE PATH "C ABI build directory")
+set(TABLE_JS_PACKAGE_DIR "${TABLE_ROOT}/build/bindings/javascript" CACHE PATH "JavaScript package output")
+
 # NODE_INCLUDE_DIR may be supplied as a cache variable (-DNODE_INCLUDE_DIR=...)
 # or as an environment variable. When neither is set, the include directory is
 # derived from the installed Node.js executable as <dir-of-exec>/../include/node,
@@ -30,7 +34,7 @@ if(NOT NODE_INCLUDE_DIR OR NOT EXISTS "${NODE_INCLUDE_DIR}/node_api.h")
 endif()
 find_library(TABLE_ABI_LIBRARY
     NAMES table_abi
-    HINTS "${CMAKE_CURRENT_SOURCE_DIR}/../../c/build"
+    HINTS "${TABLE_ABI_BUILD_DIR}"
     REQUIRED)
 
 add_library(table_node MODULE src/addon.c src/table_js.c)
@@ -51,7 +55,7 @@ if(TABLE_ASAN_BUILD)
     set(TABLE_NODE_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}")
     get_filename_component(TABLE_NODE_RPATH "${TABLE_ABI_LIBRARY}" DIRECTORY)
 else()
-    set(TABLE_NODE_OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib")
+    set(TABLE_NODE_OUTPUT_DIR "${TABLE_JS_PACKAGE_DIR}/lib")
     if(APPLE)
         set(TABLE_NODE_RPATH "@loader_path")
     else()

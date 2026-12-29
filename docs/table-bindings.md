@@ -108,7 +108,8 @@ print selected semantic values. Run them from the repository root with the corre
 Run from the repository root
 
 ```sh
-PYTHONPATH=bindings/python python3 docs/examples/python/example.py
+make build-bindings-python
+PYTHONPATH=build/python python3 -B docs/examples/python/example.py
 ```
 
 Expected stdout
@@ -129,6 +130,7 @@ canonical: b'name,role,note\nAda Lovelace,engineer,"first, programmer"\nGrace Ho
 Run from the repository root
 
 ```sh
+make build-bindings-javascript
 node docs/examples/javascript/example.js
 ```
 

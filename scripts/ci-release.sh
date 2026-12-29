@@ -7,9 +7,9 @@ mode=${1:-all}
 case "$mode" in all|native|package) ;; *) echo "usage: $0 [all|native|package]" >&2; exit 2 ;; esac
 mkdir -p build/ci
 run=$(mktemp -d "$root/build/ci/run.XXXXXX")
-consumer=$(mktemp -d)
-trap 'rm -rf "$consumer"' EXIT
-mkdir -p "$run/logs" "$run/packages"
+consumer="$run/consumer"
+mkdir -p "$run/logs" "$run/packages" "$consumer" "$run/tmp"
+export TMPDIR="$run/tmp"
 
 check() {
   local name=$1
@@ -33,11 +33,11 @@ checksum() {
 
 package_consumer() {
   [[ $(node -p 'process.platform + "-" + process.arch') == linux-x64 ]] || { echo "Table npm release package requires Linux x64"; return 1; }
-  npm pack "$root/bindings/javascript" --offline --pack-destination "$run/packages"
+  npm pack "$root/build/bindings/javascript" --offline --pack-destination "$run/packages"
   local archives=("$run/packages/"*.tgz)
   [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
   local version package
-  version=$(node -p "require('./bindings/javascript/package.json').version")
+  version=$(node -p "require('./build/bindings/javascript/package.json').version")
   package="$run/packages/table-npm-$version.tgz"
   mv -- "${archives[0]}" "$package"
   checksum "$package"

@@ -1,64 +1,139 @@
-# Native build directories
-/c/build/
-/c/build-release/
-/cpp/build/
-/cpp/build-release/
-/rust/target/
-/build/
-/build-*/
+# Project build outputs and temporary files
+build/
+build-*/
+cmake-build/
+cmake-build-*/
+dist/
+dist-test/
+out/
+target/
+coverage/
+tmp/
+temp/
+.cache/
 
-# Go and coverage output
-*.test
-coverage.out
-coverage.html
-go.work
-
-# Native binaries, objects, and libraries
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
+# C and C++ compiler and linker outputs
 *.o
 *.obj
 *.a
 *.lib
-*.rlib
-*.rmeta
-*.node
-*.pyd
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.exe~
+*.d
+*.gch
+*.pch
+*.pdb
+*.idb
+*.ilk
+*.exp
+*.ipch
 
-# Python binding artifacts
+# CMake, CTest, Ninja, and compilation databases
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+CTestCostData.txt
+Testing/
+install_manifest.txt
+CMakeUserPresets.json
+CMakePresets.local.json
+compile_commands.json
+.ninja_deps
+.ninja_log
+build.ninja
+
+# Python bytecode, environments, packaging, and tooling
 __pycache__/
 *.py[cod]
-/bindings/python/build/
-/bindings/python/.pytest_cache/
-/bindings/python/dist/
-/bindings/python/*.egg-info/
+.venv/
+venv/
+ENV/
+.eggs/
+*.egg-info/
+*.egg
+*.whl
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+.tox/
+.nox/
+.hypothesis/
+.ipynb_checkpoints/
 
-# JavaScript and TypeScript binding artifacts
-/bindings/javascript/build/
-/bindings/javascript/build-asan/
-/bindings/javascript/dist-test/
-/bindings/javascript/*.tgz
-/bindings/javascript/node_modules/
+# JavaScript and TypeScript dependencies, caches, and generated output
+node_modules/
+.npm/
+*.tsbuildinfo
+*.tgz
 
-# IDE and editor files
+# Native Node addons and WebAssembly build intermediates
+*.node
+*.wasm.map
+
+# Rust and Go
+*.rlib
+*.rmeta
+*.rs.bk
+go.work
+go.work.sum
+*.test
+*.prof
+*.pprof
+*.coverprofile
+
+# Coverage and profiling
+.coverage
+.coverage.*
+htmlcov/
+.nyc_output/
+coverage.xml
+coverage.out
+coverage.html
+*.gcda
+*.gcno
+*.gcov
+*.lcov
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.*.example
+!.env.*.sample
+!.env.*.template
+*.key
+*.p12
+*.pfx
+
+# Logs and process files
+*.log
+*.pid
+*.pid.lock
+npm-debug.log*
+
+# Editors and IDEs
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
 
-# Operating-system files
+# Operating systems
 .DS_Store
+._*
 Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
 
-# Local temporary workflow data
-/tmp/
-
+# Local workflow data and dependencies
 /dev/
-
-# Dependency directories are not part of the baseline, but must not be
-# accidentally committed if a local workflow creates them.
 /vendor/

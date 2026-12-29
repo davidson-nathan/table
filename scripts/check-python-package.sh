@@ -2,13 +2,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
-work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/table-python-package.XXXXXXXX")
+mkdir -p "$root/build/python"
+work=$(mktemp -d "$root/build/python/package-check.XXXXXXXX")
+mkdir -p "$work/tmp"
+export TMPDIR="$work/tmp" PIP_CACHE_DIR="$work/pip-cache" PYTHONDONTWRITEBYTECODE=1
+python3 -B "$root/scripts/stage-bindings.py" python
 printf 'Python package check directory: %s\n' "$work"
 
 python3 -m venv "$work/venv"
 python="$work/venv/bin/python"
 "$python" -m pip install --upgrade build
-"$python" -m build --outdir "$work/dist" "$root/bindings/python"
+"$python" -m build --outdir "$work/dist" "$root/build/python/package-source"
 
 # Exercise both the wheel and the source archive without importing the checkout.
 cd "$work"

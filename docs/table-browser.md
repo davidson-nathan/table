@@ -95,12 +95,14 @@ initialization calls share the same promise.
 From the repository root, start a local HTTP server.
 
 ```sh
+make build-bindings-javascript
 python3 -m http.server 8000
 ```
 
 Open [the browser example](http://localhost:8000/docs/examples/browser/).
-The [example source](examples/browser/index.html) imports the checked-in
-WebAssembly binding directly. It displays a sample table and accepts a CSV file.
+The [example source](examples/browser/index.html) imports the built
+WebAssembly binding from `build/bindings/javascript`. It displays a sample table
+and accepts a CSV file.
 
 For a module worker, import the same `/wasm` entry point and call
 `initTableWasm()` inside the worker before parsing. Each worker initializes

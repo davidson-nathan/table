@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const addon = path.resolve(
-  process.env.TABLE_JS_ASAN_ADDON || path.join(__dirname, '../build-asan/table_node.node'),
+  process.env.TABLE_JS_ASAN_ADDON || path.join(__dirname, '../../../build/cmake/javascript-asan/table_node.node'),
 );
 if (!fs.existsSync(addon)) {
   console.error(

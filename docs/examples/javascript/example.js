@@ -1,5 +1,5 @@
 const path = require('node:path');
-const { Table, abiVersion } = require(path.resolve('bindings/javascript/lib'));
+const { Table, abiVersion } = require(path.resolve('build/bindings/javascript/lib'));
 
 const options = { mode: 'csv', header: 'present' };
 const table = Table.parseFile('docs/examples/input.csv', options);

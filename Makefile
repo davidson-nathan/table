@@ -4,14 +4,20 @@ GO := go
 VERBOSE ?= 0
 GO_DIR := go
 CMAKE := cmake
-C_BUILD_DIR := c/build
-CPP_BUILD_DIR := cpp/build
+BUILD_DIR := $(CURDIR)/build
+C_BUILD_DIR := $(BUILD_DIR)/c
+CPP_BUILD_DIR := $(BUILD_DIR)/cpp
 RUST_MANIFEST := rust/Cargo.toml
 BINDINGS_DIR := bindings
 PYTHON_BINDING_DIR := $(BINDINGS_DIR)/python
 JAVASCRIPT_BINDING_DIR := $(BINDINGS_DIR)/javascript
-PYTHON_BUILD_DIR := $(PYTHON_BINDING_DIR)/build
-JAVASCRIPT_BUILD_DIR := $(JAVASCRIPT_BINDING_DIR)/build
+PYTHON_BUILD_DIR := $(BUILD_DIR)/cmake/python
+JAVASCRIPT_BUILD_DIR := $(BUILD_DIR)/cmake/javascript
+JAVASCRIPT_ASAN_DIR := $(BUILD_DIR)/cmake/javascript-asan
+JAVASCRIPT_PACKAGE_DIR := $(BUILD_DIR)/bindings/javascript
+PYTHON_PACKAGE_DIR := $(BUILD_DIR)/python
+export CARGO_TARGET_DIR := $(BUILD_DIR)/rust
+export PYTHONDONTWRITEBYTECODE := 1
 PYTHON := python3
 NODE := node
 # Resolve Node headers from the real executable, not a PATH symlink prefix.
@@ -138,40 +144,48 @@ build-table-abi:
 build-bindings-python: build-table-abi
 	@$(call BINDING_TOOL_GUARD,python3 python3-config)
 	@test -f "$(PYTHON_BINDING_DIR)/CMakeLists.txt" || { printf '%s\n' 'table: bindings/python/CMakeLists.txt is missing; Python binding is not ready' >&2; exit 1; }
-	$(CMAKE) -S $(PYTHON_BINDING_DIR) -B $(PYTHON_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release
+	$(CMAKE) -S $(PYTHON_BINDING_DIR) -B $(PYTHON_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DTABLE_ABI_BUILD_DIR="$(C_BUILD_DIR)" -DTABLE_PYTHON_PACKAGE_DIR="$(PYTHON_PACKAGE_DIR)/table"
 	$(CMAKE) --build $(PYTHON_BUILD_DIR)
 
 build-bindings-javascript: build-table-abi
 	@$(call BINDING_TOOL_GUARD,node npm tsc)
 	@test -f "$(JAVASCRIPT_BINDING_DIR)/CMakeLists.txt" || { printf '%s\n' 'table: bindings/javascript/CMakeLists.txt is missing; JavaScript binding is not ready' >&2; exit 1; }
-	$(CMAKE) -S $(JAVASCRIPT_BINDING_DIR) -B $(JAVASCRIPT_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release $(if $(NODE_INCLUDE_DIR),-DNODE_INCLUDE_DIR=$(NODE_INCLUDE_DIR))
+	$(PYTHON) -B scripts/stage-bindings.py javascript
+	$(CMAKE) -S $(JAVASCRIPT_BINDING_DIR) -B $(JAVASCRIPT_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DTABLE_ABI_BUILD_DIR="$(C_BUILD_DIR)" -DTABLE_JS_PACKAGE_DIR="$(JAVASCRIPT_PACKAGE_DIR)" $(if $(NODE_INCLUDE_DIR),-DNODE_INCLUDE_DIR=$(NODE_INCLUDE_DIR))
 	$(CMAKE) --build $(JAVASCRIPT_BUILD_DIR)
-	$(TSC) -p $(JAVASCRIPT_BINDING_DIR)/tsconfig.json
+	$(TSC) -p $(JAVASCRIPT_PACKAGE_DIR)/tsconfig.json
+	$(NODE) $(JAVASCRIPT_BINDING_DIR)/scripts/sync-wasm-api.mjs --check
+	$(TSC) -p $(JAVASCRIPT_PACKAGE_DIR)/tsconfig.wasm.json
 
-test-bindings-python:
+test-bindings-python: build-bindings-python
 	@$(call BINDING_TOOL_GUARD,python3 python3-config)
 	@test -n "$$(find "$(PYTHON_BINDING_DIR)/tests" -type f -name 'test_*.py' -print -quit 2>/dev/null)" || { printf '%s\n' 'table: Python binding tests are missing; refusing a no-op test result' >&2; exit 1; }
-	PYTHONPATH=$(PYTHON_BINDING_DIR) $(PYTHON) -m unittest discover -s $(PYTHON_BINDING_DIR)/tests
+	PYTHONPATH=$(PYTHON_PACKAGE_DIR) $(PYTHON) -B -m unittest discover -s $(PYTHON_BINDING_DIR)/tests
 
-test-bindings-javascript:
+test-bindings-javascript: build-bindings-javascript
 	@$(call BINDING_TOOL_GUARD,node npm tsc)
 	@test -n "$$(find "$(JAVASCRIPT_BINDING_DIR)/test" -type f -name '*.test.js' -print -quit 2>/dev/null)" || { printf '%s\n' 'table: JavaScript binding tests are missing; refusing a no-op test result' >&2; exit 1; }
 	@test -f "$(JAVASCRIPT_BINDING_DIR)/tsconfig.tests.json" || { printf '%s\n' 'table: TypeScript binding tests are missing; refusing a no-op result' >&2; exit 1; }
-	$(NPM) --prefix $(JAVASCRIPT_BINDING_DIR) test
+	$(TSC) -p $(JAVASCRIPT_PACKAGE_DIR)/tsconfig.tests.json
+	cd $(JAVASCRIPT_PACKAGE_DIR) && $(NODE) --test test/*.test.js dist-test/test-ts/*.test.js
+	$(TSC) -p $(JAVASCRIPT_PACKAGE_DIR)/tsconfig.negative.json
+	cd $(JAVASCRIPT_PACKAGE_DIR) && $(NPM) run test:wasm
 
-test-bindings-javascript-asan:
+test-bindings-javascript-asan: build-bindings-javascript
 	@$(call BINDING_TOOL_GUARD,node npm)
 	@test -f "$(JAVASCRIPT_BINDING_DIR)/package.json" || { printf '%s\n' 'table: bindings/javascript/package.json is missing; JavaScript sanitizer tests are not ready' >&2; exit 1; }
-	$(NPM) --prefix $(JAVASCRIPT_BINDING_DIR) run test:asan
+	$(CMAKE) -S $(JAVASCRIPT_BINDING_DIR) -B $(JAVASCRIPT_ASAN_DIR) -DTABLE_ASAN_BUILD=ON -DTABLE_ABI_BUILD_DIR="$(C_BUILD_DIR)" $(if $(NODE_INCLUDE_DIR),-DNODE_INCLUDE_DIR=$(NODE_INCLUDE_DIR))
+	$(CMAKE) --build $(JAVASCRIPT_ASAN_DIR)
+	TABLE_JS_ASAN_ADDON="$(JAVASCRIPT_ASAN_DIR)/table_node.node" $(NODE) $(JAVASCRIPT_PACKAGE_DIR)/scripts/test-asan.js
 
-test-bindings-spec:
+test-bindings-spec: build-bindings-python build-bindings-javascript
 	@$(call BINDING_TOOL_GUARD,python3 node tsc)
 	@test -d tests/fixtures/spec || { printf '%s\n' 'table: tests/fixtures/spec is missing; binding specification tests are not ready' >&2; exit 1; }
 	@test -f "$(PYTHON_BINDING_DIR)/tests/test_spec.py" || { printf '%s\n' 'table: Python binding specification tests are missing; refusing a no-op result' >&2; exit 1; }
 	@test -f "$(JAVASCRIPT_BINDING_DIR)/test/spec.test.js" || { printf '%s\n' 'table: JavaScript binding specification tests are missing; refusing a no-op result' >&2; exit 1; }
 	@test -f "$(JAVASCRIPT_BINDING_DIR)/test-ts/spec.test.ts" || { printf '%s\n' 'table: TypeScript binding specification tests are missing; refusing a no-op result' >&2; exit 1; }
-	PYTHONPATH=$(PYTHON_BINDING_DIR) $(PYTHON) -m unittest discover -s $(PYTHON_BINDING_DIR)/tests -p 'test_spec.py'
-	$(NPM) --prefix $(JAVASCRIPT_BINDING_DIR) test
+	PYTHONPATH=$(PYTHON_PACKAGE_DIR) $(PYTHON) -B -m unittest discover -s $(PYTHON_BINDING_DIR)/tests -p 'test_spec.py'
+	$(MAKE) test-bindings-javascript
 
 # The aggregates require the complete toolchain so no language is skipped.
 build-bindings: check-binding-toolchains build-bindings-python build-bindings-javascript
@@ -194,7 +208,7 @@ vet:
 check: fmt vet test
 
 .PHONY: ci ci-check ci-native ci-package ci-release
-# Run CI jobs sequentially because the native and binding builds share c/build.
+# Run CI jobs sequentially because the native and binding builds share build/c.
 ci:
 	$(MAKE) ci-check
 	$(MAKE) ci-release
@@ -213,9 +227,7 @@ ci-native:
 	bash scripts/ci-release.sh native
 
 clean:
-	rm -rf coverage.out coverage.html $(C_BUILD_DIR) $(CPP_BUILD_DIR)
-	@if test -f "$(GO_DIR)/go.mod"; then $(GO) -C $(GO_DIR) clean ./...; fi
-	@if test -f "$(RUST_MANIFEST)"; then cargo clean --manifest-path $(RUST_MANIFEST); fi
+	rm -rf build
 
 help:
 	@printf '%s\n' \
@@ -274,3 +286,12 @@ test-javascript: test-bindings-javascript ## Run JavaScript and TypeScript bindi
 
 test-cli: ## Run CLI tests
 	$(GO) test ./cmd/table/...
+
+.PHONY: build-wasm test-bindings-javascript-wasm
+test-bindings-javascript-wasm: build-bindings-javascript
+	cd $(JAVASCRIPT_PACKAGE_DIR) && $(NPM) run test:wasm
+
+build-wasm: build-bindings-javascript
+	$(NODE) $(JAVASCRIPT_BINDING_DIR)/scripts/sync-wasm-api.mjs --check
+	emcc $(JAVASCRIPT_BINDING_DIR)/wasm/bridge.c c/src/table.c c/src/table_alloc.c c/src/table_abi.c -Ic/include -Ic/src -O2 -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,worker -sALLOW_MEMORY_GROWTH=1 -sWASM_BIGINT=1 -sFILESYSTEM=0 -sDYNAMIC_EXECUTION=0 -sEXPORTED_FUNCTIONS=@$(JAVASCRIPT_BINDING_DIR)/wasm/exports.json -o $(JAVASCRIPT_PACKAGE_DIR)/lib/portable/table_wasm.mjs
+	$(TSC) -p $(JAVASCRIPT_PACKAGE_DIR)/tsconfig.wasm.json

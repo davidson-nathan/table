@@ -116,12 +116,20 @@ func main() {
 Query CSV or TSV and output JSON, CSV, or TSV.
 
 ```sh
-go install ./cmd/table
-printf 'name,age\nAlice,30\nBob,20\n' | table --mode csv --compact '.[] | select(.age == "30")'
+make build-cli
+printf 'name,age\nAlice,30\nBob,20\n' | build/bin/table --mode csv --compact '.[] | select(.age == "30")'
 ```
 
 The command prints `{"name":"Alice","age":"30"}`.
 See the [CLI guide](docs/table-cli.md) for options and query examples.
+
+## Building from source
+
+Run `make build` for the native implementations, `make build-bindings` for the
+Python and JavaScript bindings, and `make test` for the language test suites.
+Generated project artifacts are written under `build/`. The built Python package
+is available with `PYTHONPATH=build/python` and the npm package can be packed
+from `build/bindings/javascript` after building the bindings.
 
 ## Learn more
 
