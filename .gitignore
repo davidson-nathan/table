@@ -33,6 +33,8 @@ __pycache__/
 *.py[cod]
 /bindings/python/build/
 /bindings/python/.pytest_cache/
+/bindings/python/dist/
+/bindings/python/*.egg-info/
 
 # JavaScript and TypeScript binding artifacts
 /bindings/javascript/build/

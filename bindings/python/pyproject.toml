@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "table"
+version = "0.2.0"
+description = "CSV and TSV parsing and writing with the table C ABI"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+
+[project.urls]
+Homepage = "https://github.com/davidson-nathan/table/tree/main/bindings/python"
+Repository = "https://github.com/davidson-nathan/table"
+Issues = "https://github.com/davidson-nathan/table/issues"
+
+[tool.setuptools]
+packages = ["table"]
+
+[tool.setuptools.package-data]
+table = ["py.typed"]

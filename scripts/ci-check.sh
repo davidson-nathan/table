@@ -9,6 +9,7 @@ case "${1:-}" in
     make build test-native test-spec vet
     ;;
   python)
+    python3 scripts/sync-python-csrc.py --check
     make build-bindings-python test-bindings-python
     ;;
   node)

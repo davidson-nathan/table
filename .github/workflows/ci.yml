@@ -39,6 +39,8 @@ jobs:
         run: bash scripts/ci-check.sh native
       - name: Python bindings
         run: bash scripts/ci-check.sh python
+      - name: Verify Python package installations
+        run: bash scripts/check-python-package.sh
       - name: JavaScript and TypeScript bindings
         run: bash scripts/ci-check.sh node
       - name: Binding specification and package checks

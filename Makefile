@@ -232,6 +232,14 @@ help:
 		'vet         Run Go vet' \
 		'check       Run formatting, vet, and tests' \
 		'ci          Simulate CI tests, package checks, and the host native job' \
+		'npm-build   Build the JavaScript binding' \
+		'npm-test    Test the JavaScript binding' \
+		'npm-package Build and verify the npm package' \
+		'test-python Test the Python binding' \
+		'test-javascript Test the JavaScript binding' \
+		'version-test Test version verification' \
+		'version-e2e Test version propagation or release artifacts' \
+		'test-cli    Run CLI tests' \
 		'clean       Remove generated build and coverage artifacts'
 
 # Local suites used by the test report.
@@ -250,3 +258,19 @@ version-test: ## Test release version verification
 version-e2e: version-test ## Verify release artifacts against RELEASE_TAG
 	@test -n "$(RELEASE_TAG)" && test -n "$(ARTIFACT_DIR)" || { echo "Usage: make version-e2e RELEASE_TAG=vX.Y.Z ARTIFACT_DIR=path"; exit 2; }
 	python3 -B scripts/check-release-artifacts.py table "$(RELEASE_TAG)" "$(ARTIFACT_DIR)"
+
+# Common binding and npm entry points.
+.PHONY: npm-build npm-test npm-package test-python test-javascript test-cli
+npm-build: build-bindings-javascript ## Build the JavaScript binding
+
+npm-test: test-bindings-javascript ## Run JavaScript and TypeScript binding tests
+
+# The package check packs and installs the tarball in a temporary consumer.
+npm-package: ci-package ## Build and verify the npm package
+
+test-python: test-bindings-python ## Run Python binding tests
+
+test-javascript: test-bindings-javascript ## Run JavaScript and TypeScript binding tests
+
+test-cli: ## Run CLI tests
+	$(GO) test ./cmd/table/...

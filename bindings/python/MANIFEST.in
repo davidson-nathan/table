@@ -1,0 +1,5 @@
+include LICENSE
+include README.md
+include src/*.c src/*.h
+include csrc/*.c csrc/*.h
+include table/py.typed

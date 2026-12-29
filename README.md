@@ -8,6 +8,17 @@ convert them.
 
 ## Getting started
 
+### Python
+
+Requires CPython 3.10 or newer and a C compiler. Install from Git with
+
+```sh
+python -m pip install "git+https://github.com/davidson-nathan/table.git@main#subdirectory=bindings/python"
+```
+
+Pin `main` to a release tag or commit for reproducible installs. See the
+[Python guide](bindings/python/README.md) for local installation and usage.
+
 ### JavaScript / TypeScript
 
 Requires Node.js 18 or newer.
